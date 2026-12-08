@@ -1,0 +1,4287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadQuest — MAP Reading Engagement Prototype</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-alt: #eef2ff;
+      --text: #182032;
+      --muted: #5b667a;
+      --primary: #3b5bdb;
+      --primary-dark: #2b45b8;
+      --accent: #0ca678;
+      --accent-soft: #e6fcf5;
+      --warn: #e67700;
+      --warn-soft: #fff9db;
+      --bad: #c92a2a;
+      --bad-soft: #fff5f5;
+      --border: #dce2ee;
+      --radius: 14px;
+      --shadow: 0 6px 20px rgba(24, 32, 50, 0.06);
+      --passage-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --passage-size: 1rem;
+      --passage-line: 1.55;
+      --passage-spacing: 0em;
+    }
+
+    body.dyslexia-mode {
+      --bg: #fdf8e7;
+      --surface: #fffdf5;
+      --surface-alt: #f3ead0;
+      --text: #1a1b1e;
+      --muted: #4b4e57;
+      --border: #dfd4b2;
+      --passage-font: "Comic Sans MS", "Chalkboard SE", "Lexend", "Trebuchet MS", Arial, sans-serif;
+      --passage-size: 1.14rem;
+      --passage-line: 1.95;
+      --passage-spacing: 0.04em;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), #6741d9);
+      color: #fff;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .pill {
+      background: var(--surface-alt);
+      color: var(--primary-dark);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .pill.green {
+      background: var(--accent-soft);
+      color: #087f5b;
+    }
+
+    .support-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .support-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .support-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .toggle-chip {
+      border: 1px solid var(--border);
+      background: #f8f9fc;
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .support-select {
+      width: auto;
+      margin: 0;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      border-radius: 999px;
+      background: #f8f9fc;
+    }
+
+    .tier-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+      background: #e7f5ff;
+      color: #1864ab;
+    }
+
+    .eal-box {
+      background: #f3f0ff;
+      border: 1px solid #d0bfff;
+      color: #3b2875;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+
+    .word-chip {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      margin: 4px 6px 0 0;
+      font-size: 0.84rem;
+    }
+
+    .dict-card {
+      background: #f8f9ff;
+      border: 1px solid #dbe4ff;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 12px;
+    }
+
+    .morpheme-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .morpheme-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .morpheme-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .morpheme-part {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-top: 2px;
+    }
+
+    .morpheme-meaning {
+      font-size: 0.82rem;
+      color: var(--text);
+      margin-top: 3px;
+    }
+
+    .root-parts-stack {
+      display: grid;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .root-sub-item {
+      background: #f8f9ff;
+      border: 1px solid #dbe4ff;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .root-sub-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .root-sub-meaning {
+      font-size: 0.8rem;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .quick-word-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .role-bar {
+      background: #eef2ff;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 20px;
+    }
+
+    .role-bar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+
+    .student-welcome {
+      background: linear-gradient(135deg, #eef2ff 0%, #e6fcf5 100%);
+      border: 1px solid #cbd5f5;
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .daily-rotation-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .activity-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .activity-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .choice-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #fcfdff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .qr-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fcfdff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .qr-box {
+      width: 92px;
+      height: 92px;
+      border-radius: 8px;
+      border: 2px solid #182032;
+      background: #ffffff;
+      padding: 6px;
+      display: grid;
+      place-items: center;
+      align-self: center;
+    }
+
+    .roster-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin-top: 10px;
+    }
+
+    .roster-table th, .roster-table td {
+      text-align: left;
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .roster-table th {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 32, 50, 0.52);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      z-index: 40;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      max-width: 460px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(24, 32, 50, 0.22);
+    }
+
+    .signin-shell {
+      max-width: 820px;
+      margin: 28px auto;
+    }
+
+    .signin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+      margin-top: 16px;
+    }
+
+    .signin-panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      background: #fcfdff;
+    }
+
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+
+    .student-analysis-card {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #cbd5f5;
+      background: #f8faff;
+    }
+
+    .analysis-columns {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .analysis-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .trend-graph-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 12px;
+    }
+
+    .trend-svg {
+      width: 100%;
+      height: 170px;
+      display: block;
+    }
+
+    .kpi-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: #f9fafc;
+    }
+
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-top: 4px;
+    }
+
+    @media print {
+      header, .role-bar, .support-bar, .nav-tabs, .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff;
+      }
+      .card {
+        box-shadow: none;
+        border: 1px solid #ccc;
+      }
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 22px auto;
+      padding: 0 20px 48px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2, .card h3 {
+      margin-top: 0;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .quest-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .quest-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #fcfdff;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      color: var(--primary-dark);
+      margin-bottom: 4px;
+    }
+
+    .tag.done {
+      background: var(--accent-soft);
+      color: #087f5b;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn.secondary {
+      background: #edf2ff;
+      color: var(--primary-dark);
+    }
+
+    .btn.secondary:hover {
+      background: #dbe4ff;
+    }
+
+    .passage-box {
+      background: #f9fafc;
+      border-left: 4px solid var(--primary);
+      padding: 16px 18px;
+      border-radius: 0 10px 10px 0;
+      margin: 14px 0 18px;
+      font-family: var(--passage-font);
+      font-size: var(--passage-size);
+      line-height: var(--passage-line);
+      letter-spacing: var(--passage-spacing);
+    }
+
+    body.dyslexia-mode .passage-box,
+    body.dyslexia-mode .option-btn,
+    body.dyslexia-mode .feedback-box {
+      font-family: var(--passage-font);
+      font-size: var(--passage-size);
+      line-height: var(--passage-line);
+      letter-spacing: var(--passage-spacing);
+    }
+
+    .vocab-tip {
+      background: var(--warn-soft);
+      border: 1px solid #ffe066;
+      color: #664d03;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+    }
+
+    .option-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 11px 14px;
+      border-radius: 10px;
+      margin-bottom: 9px;
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #f8f9ff;
+    }
+
+    .option-btn.correct {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    .option-btn.incorrect {
+      border-color: var(--bad);
+      background: var(--bad-soft);
+    }
+
+    .feedback-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+
+    .feedback-box.good {
+      background: var(--accent-soft);
+      border: 1px solid #63e6be;
+      color: #087f5b;
+    }
+
+    .feedback-box.learn {
+      background: var(--bad-soft);
+      border: 1px solid #ffa8a8;
+      color: #8f1d1d;
+    }
+
+    .skill-row {
+      margin-bottom: 14px;
+    }
+
+    .skill-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .bar-bg {
+      height: 10px;
+      background: #e9ecef;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .bar-fill.green {
+      background: var(--accent);
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      margin-top: 4px;
+      margin-bottom: 12px;
+    }
+
+    .log-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #fcfdff;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">RQ</div>
+        <div>
+          <h1>ReadQuest Studio</h1>
+          <p>MAP-Aligned Reading Quests, Reading Log &amp; Skill Coach</p>
+        </div>
+      </div>
+      <div class="stats-bar">
+        <span class="pill" id="stat-streak">Streak: 4 days</span>
+        <span class="pill green" id="stat-mastery">Quest Accuracy: --</span>
+        <span class="pill" id="stat-minutes">Reading Mins: 35m</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="role-bar">
+    <div class="role-bar-inner">
+      <div id="active-session-banner">
+        <strong>Signed In As:</strong> <span id="mode-label">Not Signed In</span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <button type="button" class="btn secondary" id="open-qr-login-btn">Student QR Sign-In</button>
+        <button type="button" class="btn secondary" id="open-signin-screen-btn">Switch Account / Sign In</button>
+        <button type="button" class="btn secondary" id="header-preview-btn">Preview App</button>
+        <button type="button" class="btn" id="sign-out-btn">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEDICATED SIGN-IN GATEWAY -->
+  <section id="signin-gateway" class="signin-shell">
+    <div class="card">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+        <span class="tag">ReadQuest Sign-In</span>
+        <button type="button" class="btn secondary" id="gateway-preview-btn">Preview Student Client Now</button>
+      </div>
+      <h2 style="margin:6px 0 4px;">Choose How You Are Signing In</h2>
+      <p class="muted" style="margin:0;">Students open a simplified reading client. Teachers open the analytics &amp; student settings client.</p>
+
+      <div class="signin-grid">
+        <div class="signin-panel">
+          <span class="tag">Student Client</span>
+          <h3 style="margin:6px 0 6px;">Student Sign-In</h3>
+          <p class="muted" style="margin:0 0 12px; font-size:0.86rem;">Scan or type your QR pass, or pick your name for a simple 3-choice reading screen.</p>
+
+          <form id="gateway-qr-form" style="display:flex; gap:8px; margin-bottom:10px;">
+            <input id="gateway-qr-input" type="text" placeholder="QR Code (e.g., RQ-4W-01)" style="margin:0;" required />
+            <button type="submit" class="btn">QR Go</button>
+          </form>
+
+          <label for="gateway-student-select" style="font-size:0.84rem; font-weight:600;">Or Pick Student Name</label>
+          <div style="display:flex; gap:8px;">
+            <select id="gateway-student-select" style="margin:0;"></select>
+            <button type="button" class="btn secondary" id="gateway-student-go-btn">Enter</button>
+          </div>
+          <div id="gateway-student-error" style="color:var(--bad); font-size:0.84rem; margin-top:8px;"></div>
+        </div>
+
+        <div class="signin-panel">
+          <span class="tag">Teacher Client</span>
+          <h3 style="margin:6px 0 6px;">Teacher Sign-In</h3>
+          <p class="muted" style="margin:0 0 12px; font-size:0.86rem;">View class MAP analytics, adjust student levels/supports, print QR passes, and create quests.</p>
+
+          <form id="teacher-signin-form">
+            <label for="teacher-pin-input" style="font-size:0.84rem; font-weight:600;">Teacher Passcode (Demo: <code>4W4E</code>)</label>
+            <input id="teacher-pin-input" type="password" placeholder="Enter teacher passcode" value="4W4E" required />
+            <button type="submit" class="btn" style="width:100%;">Open Teacher Analytics &amp; Settings</button>
+          </form>
+          <div id="gateway-teacher-error" style="color:var(--bad); font-size:0.84rem; margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main id="app-workspace" class="hidden">
+    <div class="support-bar" id="student-support-bar" aria-label="Differentiation and Accessibility Controls">
+      <div class="support-group">
+        <span class="support-label">Learner Band:</span>
+        <select id="learner-band-select" class="support-select" aria-label="Select Learner Band">
+          <option value="all">All Grade 4 Bands (RIT 158–221)</option>
+          <option value="eal-foundation">Foundation / Severely EAL (BR–185 RIT)</option>
+          <option value="core-g4">Developing Grade 4 (186–205 RIT)</option>
+          <option value="stretch-g4">Stretch / High G4 (206–221+ RIT)</option>
+        </select>
+      </div>
+      <div class="support-group">
+        <span class="support-label">Accessibility:</span>
+        <button type="button" class="toggle-chip" id="toggle-dyslexia">Dyslexia Friendly</button>
+        <button type="button" class="toggle-chip" id="toggle-eal">EAL Visual &amp; L1 Support</button>
+        <select id="eal-lang-select" class="support-select" aria-label="Home Language Support">
+          <option value="yue">Cantonese (廣東話)</option>
+          <option value="zh">Mandarin (简体/繁體中文)</option>
+          <option value="tl">Tagalog / Filipino</option>
+          <option value="ur">Urdu (اردو)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="nav-tabs" id="main-nav-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="hub">Student Quest Hub</button>
+      <button class="tab-btn" data-tab="lab">Reading &amp; Skill Lab</button>
+      <button class="tab-btn" data-tab="log">Reading Log &amp; Book Hooks</button>
+      <button class="tab-btn" data-tab="teacher">Teacher Insights &amp; Builder</button>
+    </div>
+
+    <!-- TAB 1: QUEST HUB -->
+    <section id="tab-hub" class="tab-panel">
+      <div class="student-welcome" id="student-welcome-banner">
+        <div>
+          <span class="tag" id="student-class-tag">Class 4W • Personalized Plan</span>
+          <h2 id="student-greeting" style="margin:4px 0 4px;">Welcome, Student</h2>
+          <p class="muted" id="student-plan-summary" style="margin:0;">Pick one of your 3 customized choices below to begin.</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn secondary" id="hub-qr-btn">Scan / Pick QR Pass</button>
+          <button type="button" class="btn secondary" id="hub-log-btn">Log My Book</button>
+        </div>
+      </div>
+
+      <div id="student-focused-view">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center;">
+            <div>
+              <h2 style="margin-bottom:4px;">Today's 5 Daily Reading Activities</h2>
+              <p class="muted" style="margin:0;">Up to 5 short activities each day—each targeting a different reading area and rotating daily.</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <label for="daily-day-select" style="font-size:0.84rem; font-weight:700; margin:0;">Day Rotation:</label>
+              <select id="daily-day-select" class="support-select" aria-label="Select Daily Rotation Day">
+                <option value="0">Day 1: Literary Inference &amp; Character</option>
+                <option value="1">Day 2: Informational Evidence &amp; Structure</option>
+                <option value="2">Day 3: Vocabulary &amp; Word Clues</option>
+                <option value="3">Day 4: Read-Aloud &amp; Fluency/Decoding</option>
+                <option value="4">Day 5: Independent Book Hook &amp; Reflection</option>
+              </select>
+            </div>
+          </div>
+          <div class="daily-rotation-bar" id="daily-theme-banner"></div>
+          <div class="activity-grid" id="daily-activities-grid"></div>
+        </div>
+
+        <div class="card" style="margin-top:18px;">
+          <h3>My 3 Personalized Quest Choices</h3>
+          <p class="muted">Selected for your current reading level, home/accessibility support, and progress.</p>
+          <div class="choice-grid" id="student-choice-grid"></div>
+        </div>
+      </div>
+
+      <div class="grid-2 hidden" id="teacher-hub-view">
+        <div class="card">
+          <h2>Today's MAP Skill Quests</h2>
+          <p class="muted">Differentiated passages and questions tailored from foundational EAL/dyslexia-friendly scaffolds up to Grade 4 stretch levels.</p>
+          <div class="daily-rotation-bar" id="teacher-rotation-banner"></div>
+          <div class="quest-list" id="quest-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Skill Growth Snapshot</h3>
+          <p class="muted">Tracks performance across core MAP reading strands as students complete quests.</p>
+          <div id="skill-bars"></div>
+          <div class="vocab-tip" style="margin-top:16px; margin-bottom:0;">
+            <strong>Why MAP scores dip:</strong> Students often pick answers that sound true in real life or repeat a word from the passage rather than matching the author's exact claim. Every quest shows <em>why</em> distractors trap readers.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: READING LAB -->
+    <section id="tab-lab" class="tab-panel hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center;">
+          <div>
+            <span class="tag" id="lab-strand">Strand</span>
+            <h2 id="lab-title" style="margin-bottom:4px;">Passage Title</h2>
+            <p class="muted" id="lab-focus" style="margin:0;">Target skill</p>
+          </div>
+          <button class="btn secondary" id="next-quest-btn">Switch Quest</button>
+        </div>
+
+        <div class="passage-box" id="lab-passage"></div>
+        <div class="eal-box hidden" id="lab-eal-box"></div>
+        <div class="vocab-tip" id="lab-strategy"></div>
+
+        <div id="question-area">
+          <p style="font-weight:700; margin-bottom:6px;" id="q-counter">Question 1 of 2</p>
+          <h3 id="q-prompt" style="font-size:1.05rem; margin-bottom:12px;"></h3>
+          <div id="q-options"></div>
+          <div id="q-feedback" class="hidden"></div>
+          <div style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px;">
+            <button class="btn secondary" id="listen-btn" type="button">Read Aloud (TTS)</button>
+            <button class="btn secondary" id="toggle-dict-btn" type="button">Word Checker &amp; Dictionary</button>
+            <button class="btn hidden" id="next-q-btn">Next Question</button>
+          </div>
+        </div>
+
+        <div class="dict-card hidden" id="word-checker-panel" aria-label="Children's Dictionary and Word Parts Checker">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center;">
+            <div>
+              <span class="tag">Children's Dictionary &amp; Word Parts</span>
+              <h3 style="margin:4px 0 2px; font-size:1.02rem;">Check an Unfamiliar Word</h3>
+              <p class="muted" style="margin:0; font-size:0.84rem;">Type any word from the passage or tap a word below to see its prefix, root, suffix, and kid-friendly definition.</p>
+            </div>
+            <button type="button" class="btn secondary" id="speak-dict-btn" style="font-size:0.82rem; padding:7px 11px;">Speak Definition</button>
+          </div>
+
+          <form id="dict-lookup-form" style="display:flex; gap:8px; margin-top:10px; margin-bottom:4px;">
+            <input id="dict-word-input" type="text" placeholder="Type a word (e.g., replay, kindness, invisible, absorb)" style="margin:0;" required />
+            <button type="submit" class="btn">Look Up</button>
+          </form>
+
+          <div class="quick-word-list" id="passage-word-chips"></div>
+          <div id="dict-result-box" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: READING LOG -->
+    <section id="tab-log" class="tab-panel hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Log Independent Reading</h2>
+          <p class="muted">Connect independent books to active reading habits so daily reading builds stamina and vocabulary.</p>
+          <form id="log-form">
+            <label for="book-title">Book Title</label>
+            <input id="book-title" type="text" placeholder="e.g., The Wild Robot" required />
+
+            <label for="book-mins">Minutes Read Today</label>
+            <input id="book-mins" type="number" min="5" max="240" value="15" required />
+
+            <label for="book-hook">2-Sentence Hook for Classmates (What pulled you in?)</label>
+            <textarea id="book-hook" rows="3" placeholder="e.g., Roz has to learn how to survive on an island where every animal treats her like a threat. The mystery of how she got there kept me turning pages." required></textarea>
+
+            <button class="btn" type="submit">Save Reading Session</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Class Reading Wall</h3>
+          <p class="muted">Peer recommendations make independent reading feel social rather than solitary.</p>
+          <div id="reading-logs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TEACHER BUILDER -->
+    <section id="tab-teacher" class="tab-panel hidden">
+      <div class="card" style="margin-bottom:20px;">
+        <h2 style="margin-bottom:4px;">Class MAP Reading &amp; Engagement Analytics</h2>
+        <p class="muted" style="margin:0;">Live snapshot across Grade 4 students (4W &amp; 4E) to spot RIT bands, support needs, and reading momentum.</p>
+        <div class="analytics-grid" id="teacher-analytics-kpis"></div>
+        <div id="teacher-band-breakdown"></div>
+        <div class="trend-graph-card" id="class-trend-graph-card" aria-label="Class Progress Over Time Graph"></div>
+
+        <div class="student-analysis-card" id="individual-student-analysis" aria-label="Individual Student Progress Analysis">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+            <div>
+              <span class="tag">Individual Student Progress Analysis</span>
+              <h3 id="analysis-student-title" style="margin:4px 0 2px;">Select a Student</h3>
+              <p class="muted" id="analysis-student-subtitle" style="margin:0; font-size:0.84rem;"></p>
+            </div>
+            <div style="min-width:220px;">
+              <label for="analysis-student-select" style="font-size:0.78rem; font-weight:700; margin:0 0 4px; display:block;">Inspect Student</label>
+              <select id="analysis-student-select" style="margin:0;"></select>
+            </div>
+          </div>
+          <div id="analysis-student-body" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center;">
+          <div>
+            <h2 style="margin-bottom:4px;">Teacher Student Roster &amp; QR Code Manager</h2>
+            <p class="muted" style="margin:0;">Customize each student's level, EAL/dyslexia support, and focus strand—and generate QR login cards for fast classroom sign-in.</p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <select id="teacher-class-filter" class="support-select" aria-label="Filter Roster by Class">
+              <option value="all">All Classes (47 Students)</option>
+              <option value="4W">Class 4W (23 Students)</option>
+              <option value="4E">Class 4E (24 Students)</option>
+            </select>
+            <button type="button" class="btn secondary no-print" id="print-qr-btn">Print QR Cards</button>
+          </div>
+        </div>
+
+        <form id="assign-student-form" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border); display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:10px; align-items:end;">
+          <div>
+            <label for="stu-select">Student</label>
+            <select id="stu-select"></select>
+          </div>
+          <div>
+            <label for="stu-band-select">Reading Level Band</label>
+            <select id="stu-band-select">
+              <option value="eal-foundation">Foundation / EAL (BR–185)</option>
+              <option value="core-g4">Developing G4 (186–205)</option>
+              <option value="stretch-g4">Stretch G4 (206–221+)</option>
+            </select>
+          </div>
+          <div>
+            <label for="stu-focus-select">Priority MAP Strand</label>
+            <select id="stu-focus-select">
+              <option value="Informational Text: Structure & Evidence">Informational Text</option>
+              <option value="Literary Text: Inference & Theme">Literary Text</option>
+              <option value="Vocabulary: Context & Nuance">Vocabulary</option>
+            </select>
+          </div>
+          <div>
+            <label for="stu-l1-select">Home Language</label>
+            <select id="stu-l1-select">
+              <option value="yue">Cantonese</option>
+              <option value="zh">Mandarin</option>
+              <option value="tl">Tagalog</option>
+              <option value="ur">Urdu</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; padding-bottom:12px;">
+            <button type="button" class="toggle-chip" id="stu-eal-toggle">EAL Mode</button>
+            <button type="button" class="toggle-chip" id="stu-dys-toggle">Dyslexia Mode</button>
+          </div>
+          <div style="padding-bottom:12px;">
+            <button type="submit" class="btn" style="width:100%;">Save Student Plan</button>
+          </div>
+        </form>
+
+        <div style="overflow-x:auto;">
+          <table class="roster-table" id="roster-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Class</th>
+                <th>RIT</th>
+                <th>Assigned Band</th>
+                <th>Priority Strand</th>
+                <th>Supports</th>
+                <th>Progress</th>
+                <th>QR Pass</th>
+              </tr>
+            </thead>
+            <tbody id="roster-tbody"></tbody>
+          </table>
+        </div>
+
+        <h3 style="margin-top:22px; margin-bottom:4px;">Printable Student QR Login Cards</h3>
+        <p class="muted" style="margin:0;">Students can scan their QR code with a tablet camera or tap "QR Code Login" to sign straight into their personalized choices.</p>
+        <div class="qr-grid" id="qr-cards-grid"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Add a Custom Skill Quest</h2>
+          <p class="muted">Drop in a short paragraph from class text or a common MAP question pattern to target your students' exact dip.</p>
+          <form id="custom-quest-form">
+            <label for="cq-title">Quest Title</label>
+            <input id="cq-title" type="text" placeholder="e.g., Urban Heat Islands" required />
+
+            <label for="cq-strand">MAP Strand</label>
+            <select id="cq-strand">
+              <option value="Informational Text: Structure & Evidence">Informational Text: Structure &amp; Evidence</option>
+              <option value="Literary Text: Inference & Theme">Literary Text: Inference &amp; Theme</option>
+              <option value="Vocabulary: Context & Nuance">Vocabulary: Context &amp; Nuance</option>
+            </select>
+
+            <label for="cq-band">Differentiated Learner Band</label>
+            <select id="cq-band">
+              <option value="eal-foundation">Foundation / Severely EAL (BR–185 RIT)</option>
+              <option value="core-g4" selected>Developing Grade 4 (186–205 RIT)</option>
+              <option value="stretch-g4">Stretch / High G4 (206–221+ RIT)</option>
+            </select>
+
+            <label for="cq-eal-gloss">Optional Home-Language / Picture Clue (for EAL Mode)</label>
+            <input id="cq-eal-gloss" type="text" placeholder="e.g., 城市熱島效應：市中心比郊外更熱。 | Key words: hot, city, trees" />
+
+            <label for="cq-passage">Short Passage</label>
+            <textarea id="cq-passage" rows="4" placeholder="Paste or write a 3–5 sentence passage..." required></textarea>
+
+            <label for="cq-question">Comprehension Question</label>
+            <input id="cq-question" type="text" placeholder="e.g., How does the second sentence support the main claim?" required />
+
+            <label for="cq-opt0">Correct Answer</label>
+            <input id="cq-opt0" type="text" placeholder="Option A (Correct)" required />
+
+            <label for="cq-opt1">Distractor 1</label>
+            <input id="cq-opt1" type="text" placeholder="Option B" required />
+
+            <label for="cq-opt2">Distractor 2</label>
+            <input id="cq-opt2" type="text" placeholder="Option C" required />
+
+            <label for="cq-why">Why the Correct Answer Works &amp; Trap to Watch</label>
+            <input id="cq-why" type="text" placeholder="e.g., It gives a measurable example; watch out for answers that go beyond the text." required />
+
+            <button class="btn" type="submit">Add Quest to Hub</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Actionable Classroom Moves</h3>
+          <p class="muted">Pair the app with quick instructional routines during reading block:</p>
+          <ul style="padding-left:18px; margin-top:8px;">
+            <li style="margin-bottom:10px;"><strong>5-Minute "Trap Hunt":</strong> Project a missed question and ask students which wrong choice looks most tempting—and why it fails the text evidence check.</li>
+            <li style="margin-bottom:10px;"><strong>Signal Word Spotlights:</strong> Train students to circle contrast/shift words (<em>however, although, instead, primarily</em>) before answering.</li>
+            <li style="margin-bottom:10px;"><strong>One-Line Claim Check:</strong> Have students summarize a paragraph in 10 words or fewer before choosing an answer.</li>
+          </ul>
+          <button class="btn secondary" id="reset-demo-btn">Reset Demo Progress</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h3 id="qr-modal-title" style="margin:0;">Student QR Code Sign-In</h3>
+        <button type="button" class="btn secondary" id="close-qr-modal-btn">Close</button>
+      </div>
+      <p class="muted" style="margin:8px 0 12px;">Enter or paste a student QR token (e.g., <code>RQ-4W-01</code>), or tap a quick student QR pass below.</p>
+      <form id="qr-token-form" style="display:flex; gap:8px; margin-bottom:12px;">
+        <input id="qr-token-input" type="text" placeholder="Enter QR code like RQ-4W-01" style="margin:0;" required />
+        <button type="submit" class="btn">Sign In</button>
+      </form>
+      <div id="qr-modal-feedback" class="muted" style="margin-bottom:10px; color:var(--bad);"></div>
+      <div id="qr-quick-list" style="max-height:220px; overflow-y:auto; display:grid; gap:8px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const initialQuests = [
+      {
+        id: "q0-eal",
+        band: "eal-foundation",
+        bandLabel: "Foundation / EAL Scaffold (BR–185 RIT)",
+        title: "The Rainy Walk Home",
+        strand: "Vocabulary: Context & Nuance",
+        focus: "High-frequency action & weather words with picture/L1 anchors",
+        strategy: "EAL & Dyslexia Tip: Look at the bold action word and match it to what happens next.",
+        passage: "Dark clouds fill the sky. Big drops fall from the clouds. Mei opens her umbrella. Her shoes stay dry.",
+        eal: {
+          visual: "[Cloud + Raindrop -> Open Umbrella -> Dry Shoes]",
+          translations: {
+            yue: "烏雲密佈，大雨落下。美美打開雨傘，她的鞋子保持乾爽。",
+            zh: "乌云密布，大雨落下。美美打开雨伞，她的鞋子保持干爽。",
+            tl: "Puno ng madilim na ulap ang langit. Binuksan ni Mei ang payong at nanatiling tuyo ang sapatos niya.",
+            ur: "آسمان پر گہرے بادل ہیں۔ میئی چھتری کھولتی ہے اور اس کے جوتے خشک رہتے ہیں۔"
+          },
+          keyWords: [
+            { en: "umbrella", gloss: "rain cover (雨傘)" },
+            { en: "dry", gloss: "not wet (乾爽 / 唔濕)" }
+          ]
+        },
+        questions: [
+          {
+            prompt: "Why do Mei's shoes stay dry?",
+            options: [
+              "She uses an umbrella in the rain.",
+              "She takes off her shoes in the sky.",
+              "The sun makes the clouds disappear."
+            ],
+            correctIndex: 0,
+            explanation: "Mei opens her umbrella when rain falls, which keeps her dry."
+          }
+        ]
+      },
+      {
+        id: "q1",
+        band: "core-g4",
+        bandLabel: "Developing G4 (186–205 RIT)",
+        title: "The Midnight Library Light",
+        strand: "Literary Text: Inference & Theme",
+        focus: "Inferring character motivation from subtle details",
+        strategy: "MAP Strategy: Don't just ask what happened—ask what a character's choice reveals about what they value or fear.",
+        passage: "Long after the rest of the dorm had gone quiet, Maya stayed at the corner table with her notebook closed. She wasn't stuck on the chemistry equations; she had solved those an hour ago. Instead, she kept rereading the acceptance email for the summer research program, tapping her pen against the margin as if trying to make the words settle into something real.",
+        questions: [
+          {
+            prompt: "What can the reader most reasonably infer about Maya in this passage?",
+            options: [
+              "She feels overwhelmed and unable to finish her chemistry homework.",
+              "She is absorbing an exciting opportunity that still feels hard to believe.",
+              "She regrets applying to the summer research program."
+            ],
+            correctIndex: 1,
+            explanation: "The passage notes she finished the equations an hour earlier and keeps rereading the acceptance email to make it feel 'real,' pointing to disbelief/anticipation rather than homework trouble or regret."
+          },
+          {
+            prompt: "Why does the author mention that Maya's notebook is closed?",
+            options: [
+              "To show she has shifted from studying to quiet reflection",
+              "To prove she forgot to bring her pen to the library",
+              "To suggest the librarian asked her to pack up"
+            ],
+            correctIndex: 0,
+            explanation: "Closing the notebook signals she is done with active work and is sitting with her thoughts about the email."
+          }
+        ]
+      },
+      {
+        id: "q2",
+        band: "core-g4",
+        bandLabel: "Developing G4 (186–205 RIT)",
+        title: "Why Cities Feel Warmer",
+        strand: "Informational Text: Structure & Evidence",
+        focus: "Identifying how evidence supports an explanatory claim",
+        strategy: "MAP Strategy: Check whether an option explains *how* a detail proves the point, not just whether it mentions a true fact.",
+        passage: "Parks and tree-lined streets stay noticeably cooler than nearby asphalt parking lots on sunny afternoons. Dark pavement absorbs solar radiation and releases it slowly as heat, while trees cool the surrounding air through shade and moisture release from their leaves.",
+        questions: [
+          {
+            prompt: "How does the second sentence develop the first sentence?",
+            options: [
+              "It gives the mechanism behind why pavement and trees affect air temperature differently.",
+              "It argues that cities should ban all cars and parking lots.",
+              "It compares summer temperatures to winter temperatures."
+            ],
+            correctIndex: 0,
+            explanation: "The second sentence explains the cause-and-effect process (absorbing heat vs. shade and moisture release) that makes the first claim happen."
+          }
+        ]
+      },
+      {
+        id: "q3",
+        band: "stretch-g4",
+        bandLabel: "Stretch / High G4 (206–221+ RIT)",
+        title: "A Measured Response",
+        strand: "Vocabulary: Context & Nuance",
+        focus: "Determining connotation and tone from surrounding context",
+        strategy: "MAP Strategy: Test each synonym inside the sentence and check the emotional mood of the whole scene.",
+        passage: "Although the final-minute penalty cost the team the match, Coach Lin offered a measured assessment in front of the press. Rather than blaming the referee or lecturing the players, she praised their composure during a chaotic second half.",
+        questions: [
+          {
+            prompt: "In this context, what does 'measured' most nearly mean?",
+            options: [
+              "Careful, calm, and controlled",
+              "Measured with a ruler or timer",
+              "Harsh and critical"
+            ],
+            correctIndex: 0,
+            explanation: "Because Coach Lin avoids blaming or lecturing and highlights composure, 'measured' means calm and deliberate."
+          }
+        ]
+      }
+    ];
+
+    const initialLogs = [
+      {
+        book: "Wonder",
+        mins: 20,
+        hook: "Auggie starts school for the first time and has to figure out who his real friends are. It makes you think about how small kindnesses change someone's whole day."
+      },
+      {
+        book: "The One and Only Ivan",
+        mins: 15,
+        hook: "Ivan is a gorilla who spends his days in a mall until a baby elephant arrives and changes what he thinks is possible."
+      }
+    ];
+
+    // Kid-friendly dictionary & Grade 4 morphological rules (with false-split guards)
+    const PREFIX_BANK = [
+      { affix: "un-", meaning: "not or opposite of (e.g., unfair = not fair)" },
+      { affix: "re-", meaning: "again or back (e.g., reread = read again)" },
+      { affix: "dis-", meaning: "not or opposite of (e.g., disagree = not agree)" },
+      { affix: "pre-", meaning: "before (e.g., preview = look at before)" },
+      { affix: "mis-", meaning: "wrongly or badly (e.g., misread = read wrongly)" },
+      { affix: "in-", meaning: "not or into (e.g., invisible = not able to be seen)" },
+      { affix: "im-", meaning: "not (e.g., impossible = not possible)" },
+      { affix: "non-", meaning: "not or without (e.g., nonfat = without fat)" },
+      { affix: "over-", meaning: "too much or above (e.g., overflow = spill over the top)" },
+      { affix: "co-", meaning: "together or joint (e.g., coworker = someone who works together)" },
+      { affix: "ex-", meaning: "out, former, or away from (e.g., export = carry out)" }
+    ];
+
+    const SUFFIX_BANK = [
+      { affix: "-ful", meaning: "full of (e.g., careful = full of care)" },
+      { affix: "-less", meaning: "without (e.g., fearless = without fear)" },
+      { affix: "-ness", meaning: "state or quality of being (e.g., kindness = being kind)" },
+      { affix: "-ly", meaning: "in a certain way (e.g., quietly = in a quiet way)" },
+      { affix: "-er", meaning: "a person/thing that does something, or more (e.g., reader / taller)" },
+      { affix: "-est", meaning: "most (e.g., fastest = most fast)" },
+      { affix: "-able", meaning: "can be done (e.g., readable = can be read)" },
+      { affix: "-ible", meaning: "can be done (e.g., visible = can be seen)" },
+      { affix: "-tion", meaning: "act or process of (e.g., action = act of doing)" },
+      { affix: "-ing", meaning: "happening now or action (e.g., reading)" },
+      { affix: "-ed", meaning: "already happened in the past (e.g., walked)" },
+      { affix: "-s", meaning: "more than one or present action (e.g., books / runs)" }
+    ];
+
+    const SUFFIX_BANK = [
+      { affix: "-ful", meaning: "full of (e.g., careful = full of care)" },
+      { affix: "-less", meaning: "without (e.g., fearless = without fear)" },
+      { affix: "-ness", meaning: "state or quality of being (e.g., kindness = being kind)" },
+      { affix: "-ly", meaning: "in a certain way (e.g., quietly = in a quiet way)" },
+      { affix: "-er", meaning: "a person/thing that does something, or more (e.g., reader / taller)" },
+      { affix: "-est", meaning: "most (e.g., fastest = most fast)" },
+      { affix: "-able", meaning: "can be done (e.g., readable = can be read)" },
+      { affix: "-ible", meaning: "can be done (e.g., visible = can be seen)" },
+      { affix: "-tion", meaning: "act or process of (e.g., action = act of doing)" },
+      { affix: "-ing", meaning: "happening now or action (e.g., reading)" },
+      { affix: "-ed", meaning: "already happened in the past (e.g., walked)" }
+    ];
+
+    // Words that look like they have an affix (e.g., "ring", "red", "only", "under", "tree")
+    // so the analyzer does not wrongly split them into fake prefixes/suffixes.
+    const NON_AFFIX_WORDS = new Set([
+      "ring", "sing", "king", "wing", "bring", "spring", "thing", "string", "during", "morning",
+      "red", "bed", "led", "fed", "shed", "speed", "need", "seed", "feed", "reed",
+      "only", "early", "family", "silly", "jelly", "belly", "ally", "reply", "supply",
+      "under", "ever", "never", "over", "river", "silver", "paper", "water", "winter", "summer", "sister", "brother", "monster",
+      "tree", "free", "three", "green", "queen", "seen", "between",
+      "rest", "best", "west", "nest", "test", "restless", "forest",
+      "presto", "pretty", "press", "present", "predict",
+      "inch", "into", "inside", "instead", "interest"
+    ]);
+
+    const CHILDRENS_DICTIONARY = {
+      umbrella: {
+        pos: "noun",
+        definition: "Something you hold over your head to keep rain or bright sun off you.",
+        example: "Mei opened her umbrella when the rain started.",
+        prefix: null,
+        root: "umbrella",
+        rootMeaning: "whole base word (from Latin umbra, meaning shade)",
+        suffix: null,
+        suffixMeaning: null,
+        verifiedParts: true
+      },
+      absorb: {
+        pos: "verb",
+        definition: "To soak up or take in liquid, light, or energy like a sponge.",
+        example: "Soil can absorb rain before it floods the street.",
+        prefix: null,
+        root: "absorb",
+        rootMeaning: "take in or soak up (from Latin absorbere)",
+        suffix: null,
+        suffixMeaning: null,
+        verifiedParts: true
+      },
+      runoff: {
+        pos: "noun",
+        definition: "Rainwater or melted snow that flows over the ground instead of soaking in.",
+        example: "Paved streets create extra runoff during a storm.",
+        prefix: null,
+        roots: [
+          { part: "run", meaning: "move fast or flow along" },
+          { part: "off", meaning: "away or outward from a surface" }
+        ],
+        suffix: null,
+        suffixMeaning: null,
+        verifiedParts: true
+      },
+      wheelchair: {
+        pos: "noun",
+        definition: "A chair on wheels that helps someone who has trouble walking move around.",
+        example: "The sidewalk ramp makes it easier for a wheelchair user to roll smoothly.",
+        prefix: null,
+        roots: [
+          { part: "wheel", meaning: "round object that turns on an axle so things can roll" },
+          { part: "chair", meaning: "seat with a back used for sitting" }
+        ],
+        suffix: null,
+        suffixMeaning: null,
+        verifiedParts: true
+      },
+      composure: {
+        pos: "noun",
+        definition: "Staying calm, steady, and in control of your feelings, even when things get tough.",
+        example: "The team showed composure after missing a shot.",
+        prefix: "com-",
+        root: "pos / pose",
+        rootMeaning: "place or set steady",
+        suffix: "-ure",
+        suffixMeaning: "state or result of",
+        verifiedParts: true
+      },
+      measured: {
+        pos: "adjective",
+        definition: "Careful, calm, and well-thought-out rather than wild or rushed.",
+        example: "Coach Lin gave a measured answer after the game.",
+        prefix: null,
+        root: "measure",
+        rootMeaning: "find the size, amount, or limit carefully",
+        suffix: "-ed",
+        suffixMeaning: "having this quality or action",
+        verifiedParts: true
+      },
+      isolated: {
+        pos: "adjective",
+        definition: "Set apart or alone by itself, away from others.",
+        example: "An isolated tree stands alone in a field.",
+        prefix: null,
+        root: "isolate",
+        rootMeaning: "set apart alone (from Latin insula, meaning island)",
+        suffix: "-ed",
+        suffixMeaning: "set apart or made into that state",
+        verifiedParts: true
+      },
+      modest: {
+        pos: "adjective",
+        definition: "Not too big, fancy, or boastful; simple or small in amount.",
+        example: "A small fan gave only a modest breeze.",
+        prefix: null,
+        root: "modest",
+        rootMeaning: "whole base word meaning moderate or simple",
+        suffix: null,
+        suffixMeaning: null,
+        verifiedParts: true
+      },
+      chemistry: {
+        pos: "noun",
+        definition: "The science that studies what things are made of and how they mix or change.",
+        example: "Maya finished her chemistry problems before reading.",
+        prefix: null,
+        root: "chemist",
+        rootMeaning: "person who studies substances and matter",
+        suffix: "-ry",
+        suffixMeaning: "art, craft, or study of",
+        verifiedParts: true
+      },
+      research: {
+        pos: "noun / verb",
+        definition: "Careful searching and studying to find out facts or answers.",
+        example: "She did research on sea turtles for her report.",
+        prefix: "re-",
+        root: "search",
+        rootMeaning: "look closely or seek",
+        suffix: null,
+        suffixMeaning: null,
+        verifiedParts: true
+      },
+      rereading: {
+        pos: "verb",
+        definition: "Reading something a second time to understand it better.",
+        example: "Rereading a tricky sentence helps you catch clues.",
+        prefix: "re-",
+        root: "read",
+        rootMeaning: "look at words and understand meaning",
+        suffix: "-ing",
+        suffixMeaning: "happening now or action",
+        verifiedParts: true
+      },
+      unfair: {
+        pos: "adjective",
+        definition: "Not fair, not equal, or not following the rules for everyone.",
+        example: "Changing the game rules at the end felt unfair.",
+        prefix: "un-",
+        root: "fair",
+        rootMeaning: "just, right, and even",
+        suffix: null,
+        suffixMeaning: null,
+        verifiedParts: true
+      },
+      kindness: {
+        pos: "noun",
+        definition: "Being friendly, gentle, and helpful to other people.",
+        example: "Sharing your book shows kindness.",
+        prefix: null,
+        root: "kind",
+        rootMeaning: "caring, gentle, or friendly",
+        suffix: "-ness",
+        suffixMeaning: "state or quality of being",
+        verifiedParts: true
+      },
+      invisible: {
+        pos: "adjective",
+        definition: "Cannot be seen with your eyes.",
+        example: "Air is invisible, even though we can feel the wind.",
+        prefix: "in-",
+        root: "vis",
+        rootMeaning: "see or look",
+        suffix: "-ible",
+        suffixMeaning: "able to be",
+        verifiedParts: true
+      },
+      careful: {
+        pos: "adjective",
+        definition: "Taking care to avoid mistakes, danger, or harm.",
+        example: "Be careful crossing the wet path.",
+        prefix: null,
+        root: "care",
+        rootMeaning: "worry, attention, or concern",
+        suffix: "-ful",
+        suffixMeaning: "full of",
+        verifiedParts: true
+      },
+      fearless: {
+        pos: "adjective",
+        definition: "Not afraid; brave when facing something scary.",
+        example: "The fearless explorer crossed the rope bridge.",
+        prefix: null,
+        root: "fear",
+        rootMeaning: "feeling scared or worried",
+        suffix: "-less",
+        suffixMeaning: "without",
+        verifiedParts: true
+      }
+    };
+
+    function reconstructRootWord(stem, suffixPart) {
+      if (!stem) return "";
+      // Handle doubled final consonant before -ed, -ing, -er, -est (e.g., "running" -> "run", "stopped" -> "stop")
+      if (["-ed", "-ing", "-er", "-est"].includes(suffixPart) && stem.length >= 3) {
+        const last = stem[stem.length - 1];
+        const prev = stem[stem.length - 2];
+        if (last === prev && !"aeiouy".includes(last)) {
+          const undoubled = stem.slice(0, -1);
+          if (CHILDRENS_DICTIONARY[undoubled] || undoubled.length >= 3) {
+            return undoubled;
+          }
+        }
+      }
+      // Handle -y changing to -i before -ness, -er, -est, -ful, -less (e.g., "happiness" -> "happy")
+      if (suffixPart && suffixPart !== "-ing" && stem.endsWith("i") && stem.length >= 3) {
+        const yForm = `${stem.slice(0, -1)}y`;
+        if (CHILDRENS_DICTIONARY[yForm] || yForm.length >= 3) {
+          return yForm;
+        }
+      }
+      return stem;
+    }
+
+    const COMPOUND_BASE_WORDS = new Set([
+      "wheel", "chair", "run", "off", "sun", "light", "moon", "star", "book", "room",
+      "home", "work", "side", "walk", "way", "out", "in", "up", "down", "over", "under",
+      "back", "head", "foot", "hand", "eye", "rain", "snow", "wind", "fire", "water",
+      "tree", "wood", "grass", "land", "sea", "shore", "house", "yard", "door", "board",
+      "pack", "bag", "box", "ball", "game", "time", "day", "night", "light", "shine"
+    ]);
+
+    function splitCompoundRoots(word) {
+      const w = String(word || "").toLowerCase();
+      if (w.length < 6) return null;
+
+      // Try splitting into two compound parts first
+      for (let i = 3; i <= w.length - 3; i++) {
+        const left = w.slice(0, i);
+        const right = w.slice(i);
+        const leftKnown = Boolean(CHILDRENS_DICTIONARY[left]) || COMPOUND_BASE_WORDS.has(left);
+        const rightKnown = Boolean(CHILDRENS_DICTIONARY[right]) || COMPOUND_BASE_WORDS.has(right);
+        if (leftKnown && rightKnown) {
+          const leftDict = CHILDRENS_DICTIONARY[left];
+          const rightDict = CHILDRENS_DICTIONARY[right];
+          return [
+            {
+              part: left,
+              meaning: leftDict ? leftDict.definition : `Root/base part "${left}"`
+            },
+            {
+              part: right,
+              meaning: rightDict ? rightDict.definition : `Root/base part "${right}"`
+            }
+          ];
+        }
+      }
+
+      // Check for a three-part compound (e.g., "sun + light + beams" or similar)
+      for (let i = 3; i <= w.length - 6; i++) {
+        const first = w.slice(0, i);
+        if (!CHILDRENS_DICTIONARY[first] && !COMPOUND_BASE_WORDS.has(first)) continue;
+        for (let j = i + 3; j <= w.length - 3; j++) {
+          const second = w.slice(i, j);
+          const third = w.slice(j);
+          if (
+            (CHILDRENS_DICTIONARY[second] || COMPOUND_BASE_WORDS.has(second)) &&
+            (CHILDRENS_DICTIONARY[third] || COMPOUND_BASE_WORDS.has(third))
+          ) {
+            return [
+              { part: first, meaning: CHILDRENS_DICTIONARY[first]?.definition || `Root/base part "${first}"` },
+              { part: second, meaning: CHILDRENS_DICTIONARY[second]?.definition || `Root/base part "${second}"` },
+              { part: third, meaning: CHILDRENS_DICTIONARY[third]?.definition || `Root/base part "${third}"` }
+            ];
+          }
+        }
+      }
+
+      return null;
+    }
+
+    function analyzeWordMorphemes(rawWord) {
+      const cleaned = String(rawWord || "")
+        .toLowerCase()
+        .replace(/[^a-z'-]/g, "")
+        .trim();
+      if (!cleaned) return null;
+
+      const known = CHILDRENS_DICTIONARY[cleaned];
+      if (known) {
+        const rawPrefixes = Array.isArray(known.prefixes)
+          ? known.prefixes
+          : (known.prefix ? [known.prefix] : []);
+        const prefixesList = rawPrefixes.length > 0
+          ? rawPrefixes.map((p) => {
+              const affixStr = typeof p === "string" ? p : p.affix;
+              const meaningStr = (typeof p === "object" && p.meaning)
+                || (PREFIX_BANK.find((item) => item.affix === affixStr)?.meaning)
+                || "word beginning";
+              return { part: affixStr, meaning: meaningStr };
+            })
+          : [{ part: "None", meaning: "No prefix on this word" }];
+
+        const rawSuffixes = Array.isArray(known.suffixes)
+          ? known.suffixes
+          : (known.suffix ? [known.suffix] : []);
+        const suffixesList = rawSuffixes.length > 0
+          ? rawSuffixes.map((s) => {
+              const affixStr = typeof s === "string" ? s : s.affix;
+              const meaningStr = (typeof s === "object" && s.meaning)
+                || (SUFFIX_BANK.find((item) => item.affix === affixStr)?.meaning)
+                || "word ending";
+              return { part: affixStr, meaning: meaningStr };
+            })
+          : [{ part: "None", meaning: "No suffix on this word" }];
+
+        let rootsList = [];
+        if (Array.isArray(known.roots) && known.roots.length > 0) {
+          rootsList = known.roots;
+        } else if (typeof known.root === "string" && known.root.includes("+")) {
+          rootsList = known.root.split("+").map((seg) => {
+            const p = seg.trim();
+            const d = CHILDRENS_DICTIONARY[p];
+            return { part: p, meaning: d ? d.definition : known.rootMeaning };
+          });
+        } else {
+          rootsList = [{ part: known.root, meaning: known.rootMeaning }];
+        }
+
+        return {
+          word: cleaned,
+          pos: known.pos,
+          definition: known.definition,
+          example: known.example,
+          confidence: "Verified dictionary entry",
+          prefixes: prefixesList,
+          roots: rootsList,
+          suffixes: suffixesList
+        };
+      }
+
+      // Guard against false splits on short or tricky words like "ring", "red", "only", "under"
+      if (cleaned.length <= 3 || NON_AFFIX_WORDS.has(cleaned)) {
+        return {
+          word: cleaned,
+          pos: "base word",
+          definition: `"${cleaned}" acts as a single base word here—splitting it into a prefix or suffix would give a false clue.`,
+          example: `Read the sentence around "${cleaned}" to see how it is used.`,
+          confidence: "Base word check (no affixes forced)",
+          prefixes: [{ part: "None", meaning: "Not a prefix in this word" }],
+          roots: [{ part: cleaned, meaning: "Whole base word" }],
+          suffixes: [{ part: "None", meaning: "Not a suffix in this word" }]
+        };
+      }
+
+      // Sort affixes longest-first so "-ness" beats "-s" or "-able" beats "-le"
+      const sortedPrefixes = [...PREFIX_BANK].sort((a, b) => b.affix.length - a.affix.length);
+      const sortedSuffixes = [...SUFFIX_BANK].sort((a, b) => b.affix.length - a.affix.length);
+
+      let working = cleaned;
+      const matchedPrefixes = [];
+      const matchedSuffixes = [];
+
+      // Detect up to 2 stacked prefixes when enough letters remain for the root
+      for (let step = 0; step < 2; step++) {
+        let foundPrefix = null;
+        for (const p of sortedPrefixes) {
+          const cleanAffix = p.affix.replace("-", "");
+          if (cleanAffix.length >= 2 && working.startsWith(cleanAffix) && working.length - cleanAffix.length >= 3) {
+            foundPrefix = { p, cleanAffix };
+            break;
+          }
+        }
+        if (!foundPrefix) break;
+        matchedPrefixes.push({ part: foundPrefix.p.affix, meaning: foundPrefix.p.meaning });
+        working = working.slice(foundPrefix.cleanAffix.length);
+      }
+
+      // Detect up to 2 stacked suffixes (outer to inner) when enough letters remain for the root
+      for (let step = 0; step < 2; step++) {
+        let foundSuffix = null;
+        for (const s of sortedSuffixes) {
+          const cleanSuffix = s.affix.replace("-", "");
+          if (cleanSuffix.length >= 2 && working.endsWith(cleanSuffix) && working.length - cleanSuffix.length >= 3) {
+            foundSuffix = { s, cleanSuffix };
+            break;
+          }
+        }
+        if (!foundSuffix) break;
+        matchedSuffixes.unshift({ part: foundSuffix.s.affix, meaning: foundSuffix.s.meaning });
+        working = working.slice(0, working.length - foundSuffix.cleanSuffix.length);
+      }
+
+      const prefixesList = matchedPrefixes.length > 0
+        ? matchedPrefixes
+        : [{ part: "None", meaning: "No clear prefix detected" }];
+      const suffixesList = matchedSuffixes.length > 0
+        ? matchedSuffixes
+        : [{ part: "None", meaning: "No clear suffix detected" }];
+
+      const compoundParts = splitCompoundRoots(working);
+      let rootsList = [];
+      if (compoundParts && compoundParts.length > 1) {
+        rootsList = compoundParts;
+      } else {
+        const innerSuffix = matchedSuffixes.length > 0 ? matchedSuffixes[matchedSuffixes.length - 1].part : null;
+        const rootPart = reconstructRootWord(working, innerSuffix);
+        const baseDict = CHILDRENS_DICTIONARY[rootPart];
+        const rootMeaning = baseDict
+          ? `${baseDict.definition} (${baseDict.rootMeaning})`
+          : "Possible base/root word—verify against how the word is used in the sentence";
+        rootsList = [{ part: rootPart, meaning: rootMeaning }];
+      }
+
+      const activePrefixes = prefixesList.filter((item) => item.part !== "None");
+      const activeSuffixes = suffixesList.filter((item) => item.part !== "None");
+      const hasAnySplit = activePrefixes.length > 0 || activeSuffixes.length > 0 || rootsList.length > 1;
+      const rootSummary = rootsList.map((r) => `"${r.part}"`).join(" + ");
+      const partsSummary = [
+        activePrefixes.length > 0 ? `prefixes ${activePrefixes.map((p) => `"${p.part}"`).join(" + ")}` : null,
+        rootsList.length > 1 ? `roots ${rootSummary}` : `base/root ${rootSummary}`,
+        activeSuffixes.length > 0 ? `suffixes ${activeSuffixes.map((s) => `"${s.part}"`).join(" + ")}` : null
+      ].filter(Boolean).join(" + ");
+
+      return {
+        word: cleaned,
+        pos: rootsList.length > 1 ? "compound / multi-part word" : "word",
+        definition: hasAnySplit
+          ? `Pattern check (${partsSummary}): check the sentence context to confirm the exact meaning of "${cleaned}".`
+          : `"${cleaned}" doesn't match a common prefix/suffix pattern here—use the surrounding words in the passage for context clues.`,
+        example: `Look at how "${cleaned}" is used in the passage and read the words right before and after it.`,
+        confidence: hasAnySplit ? "Rule-based pattern estimate" : "Context clue check",
+        prefixes: prefixesList,
+        roots: rootsList,
+        suffixes: suffixesList
+      };
+    }
+
+    let lastSpokenDefinition = "";
+
+    async function fetchLiveKidDefinition(word) {
+      try {
+        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const firstEntry = Array.isArray(data) ? data[0] : null;
+        const firstMeaning = firstEntry && Array.isArray(firstEntry.meanings) ? firstEntry.meanings[0] : null;
+        const firstDef = firstMeaning && Array.isArray(firstMeaning.definitions) ? firstMeaning.definitions[0] : null;
+        if (!firstDef || !firstDef.definition) return null;
+        return {
+          pos: firstMeaning.partOfSpeech || "word",
+          definition: firstDef.definition,
+          example: firstDef.example || null
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function renderWordChecker(presetWord) {
+      const quest = state.quests[state.activeQuestIndex];
+      const chipsWrap = document.getElementById("passage-word-chips");
+      if (chipsWrap && quest) {
+        const stopWords = new Set(["the", "and", "for", "with", "that", "this", "from", "into", "when", "what", "have", "were", "they", "them", "then", "than", "just", "over", "some", "such", "only", "your", "about"]);
+        const uniqueWords = Array.from(
+          new Set(
+            quest.passage
+              .toLowerCase()
+              .replace(/[^a-z\s-]/g, " ")
+              .split(/\s+/)
+              .filter((w) => w.length >= 5 && !stopWords.has(w))
+          )
+        ).slice(0, 6);
+
+        chipsWrap.innerHTML = uniqueWords
+          .map((w) => `<button type="button" class="toggle-chip" onclick="lookupDictionaryWord('${escapeHtml(w)}')">${escapeHtml(w)}</button>`)
+          .join("");
+      }
+
+      const targetWord = presetWord || document.getElementById("dict-word-input").value.trim() || "absorb";
+      lookupDictionaryWord(targetWord);
+    }
+
+    async function lookupDictionaryWord(word) {
+      const inputEl = document.getElementById("dict-word-input");
+      if (inputEl && word) inputEl.value = word;
+
+      const info = analyzeWordMorphemes(word);
+      const box = document.getElementById("dict-result-box");
+      if (!box) return;
+
+      if (!info) {
+        box.innerHTML = `<p class="muted" style="margin:0;">Type a word above to check its parts and meaning.</p>`;
+        return;
+      }
+
+      if (!CHILDRENS_DICTIONARY[info.word]) {
+        const live = await fetchLiveKidDefinition(info.word);
+        if (live) {
+          info.pos = live.pos;
+          info.definition = live.definition;
+          if (live.example) info.example = live.example;
+          info.confidence = "Dictionary lookup + word-part check";
+        }
+      }
+
+      lastSpokenDefinition = `${info.word}. ${info.definition} Example: ${info.example}`;
+
+      const prefixesArray = Array.isArray(info.prefixes) && info.prefixes.length > 0
+        ? info.prefixes
+        : [info.prefix || { part: "None", meaning: "No prefix" }];
+      const rootsArray = Array.isArray(info.roots) && info.roots.length > 0
+        ? info.roots
+        : [{ part: info.root?.part || info.word, meaning: info.root?.meaning || "" }];
+      const suffixesArray = Array.isArray(info.suffixes) && info.suffixes.length > 0
+        ? info.suffixes
+        : [info.suffix || { part: "None", meaning: "No suffix" }];
+
+      const prefixCardHtml = prefixesArray.length > 1
+        ? `
+          <div class="morpheme-box">
+            <div class="morpheme-label">Prefixes (${prefixesArray.length} Parts)</div>
+            <div class="root-parts-stack">
+              ${prefixesArray.map((p, idx) => `
+                <div class="root-sub-item">
+                  <div class="morpheme-label">Prefix ${idx + 1}</div>
+                  <div class="root-sub-title">${escapeHtml(p.part)}</div>
+                  <div class="root-sub-meaning">${escapeHtml(p.meaning)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `
+        : `
+          <div class="morpheme-box">
+            <div class="morpheme-label">Prefix (Start)</div>
+            <div class="morpheme-part">${escapeHtml(prefixesArray[0].part)}</div>
+            <div class="morpheme-meaning">${escapeHtml(prefixesArray[0].meaning)}</div>
+          </div>
+        `;
+
+      const rootCardHtml = rootsArray.length > 1
+        ? `
+          <div class="morpheme-box">
+            <div class="morpheme-label">Root Words (${rootsArray.length} Parts)</div>
+            <div class="root-parts-stack">
+              ${rootsArray.map((r, idx) => `
+                <div class="root-sub-item">
+                  <div class="morpheme-label">Root ${idx + 1}</div>
+                  <div class="root-sub-title">${escapeHtml(r.part)}</div>
+                  <div class="root-sub-meaning">${escapeHtml(r.meaning)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `
+        : `
+          <div class="morpheme-box">
+            <div class="morpheme-label">Root Word (Core)</div>
+            <div class="morpheme-part">${escapeHtml(rootsArray[0].part)}</div>
+            <div class="morpheme-meaning">${escapeHtml(rootsArray[0].meaning)}</div>
+          </div>
+        `;
+
+      const suffixCardHtml = suffixesArray.length > 1
+        ? `
+          <div class="morpheme-box">
+            <div class="morpheme-label">Suffixes (${suffixesArray.length} Parts)</div>
+            <div class="root-parts-stack">
+              ${suffixesArray.map((s, idx) => `
+                <div class="root-sub-item">
+                  <div class="morpheme-label">Suffix ${idx + 1}</div>
+                  <div class="root-sub-title">${escapeHtml(s.part)}</div>
+                  <div class="root-sub-meaning">${escapeHtml(s.meaning)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `
+        : `
+          <div class="morpheme-box">
+            <div class="morpheme-label">Suffix (Ending)</div>
+            <div class="morpheme-part">${escapeHtml(suffixesArray[0].part)}</div>
+            <div class="morpheme-meaning">${escapeHtml(suffixesArray[0].meaning)}</div>
+          </div>
+        `;
+
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong style="font-size:1.05rem;">${escapeHtml(info.word)}</strong>
+            <span class="tier-badge">${escapeHtml(info.pos)}</span>
+            <span class="tier-badge">${escapeHtml(info.confidence)}</span>
+          </div>
+        </div>
+        <p style="margin:6px 0 6px; font-size:0.93rem;"><strong>Kid's Dictionary:</strong> ${escapeHtml(info.definition)}</p>
+        <p class="muted" style="margin:0 0 8px; font-size:0.84rem;"><strong>Example:</strong> ${escapeHtml(info.example)}</p>
+        <div class="morpheme-grid">
+          ${prefixCardHtml}
+          ${rootCardHtml}
+          ${suffixCardHtml}
+        </div>
+      `;
+    }
+
+    function buildInitialRoster() {
+      // Exact Class 4W roster (23 students) from the MAP Growth report
+      const class4W = [
+        { name: "Au, Martin", rit: 211, pct: 74, lexile: "800L-950L", rg: "3%", note: "" },
+        { name: "Chan, Adrian", rit: 213, pct: 78, lexile: "840L-990L", rg: "3%", note: "" },
+        { name: "Chan, Briannie", rit: 195, pct: 40, lexile: "495L-645L", rg: "13%", note: "13% rapid-guessing" },
+        { name: "Chan, Norman", rit: 211, pct: 74, lexile: "800L-950L", rg: "5%", note: "" },
+        { name: "Chau, Cassie", rit: 195, pct: 40, lexile: "495L-645L", rg: "—", note: "83 min test duration" },
+        { name: "Chow, Latitia", rit: null, pct: null, lexile: "No test data", rg: "—", note: "Test paused/suspended/terminated/not started" },
+        { name: "Chu, Mica", rit: null, pct: null, lexile: "No test data", rg: "—", note: "Test paused/suspended/terminated/not started" },
+        { name: "Ho, Elliott", rit: 191, pct: 32, lexile: "415L-565L", rg: "3%", note: "" },
+        { name: "Kan, Chester", rit: 184, pct: 19, lexile: "280L-430L", rg: "16%", note: "16% rapid-guessing" },
+        { name: "Li, Charlotte", rit: 158, pct: 1, lexile: "BR220L-BR70L", rg: "—", note: "Foundation / EAL priority" },
+        { name: "Li, Vernice", rit: 194, pct: 38, lexile: "475L-625L", rg: "—", note: "" },
+        { name: "Lo, Lucas", rit: 192, pct: 34, lexile: "435L-585L", rg: "—", note: "" },
+        { name: "Lu, William", rit: 172, pct: 6, lexile: "50L-200L", rg: "3%", note: "Foundation / decoding support" },
+        { name: "Mak, Ocean", rit: 189, pct: 28, lexile: "380L-530L", rg: "25%", note: "25% rapid-guessing" },
+        { name: "Ong, Henry", rit: 214, pct: 79, lexile: "860L-1010L", rg: "10%", note: "10% rapid-guessing" },
+        { name: "Parker, Sebastian", rit: 221, pct: 89, lexile: "995L-1145L", rg: "—", note: "" },
+        { name: "Shukit, Issa", rit: 190, pct: 30, lexile: "395L-545L", rg: "15%", note: "15% rapid-guessing" },
+        { name: "Wang, Nathaniel", rit: 217, pct: 84, lexile: "915L-1065L", rg: "—", note: "" },
+        { name: "Wong, Ayu", rit: 207, pct: 66, lexile: "725L-875L", rg: "—", note: "" },
+        { name: "Wong, Emma", rit: 202, pct: 56, lexile: "630L-780L", rg: "10%", note: "10% rapid-guessing" },
+        { name: "Young, Amelia", rit: 205, pct: 62, lexile: "685L-835L", rg: "5%", note: "" },
+        { name: "Yuen, Poppy", rit: 197, pct: 45, lexile: "530L-680L", rg: "3%", note: "" },
+        { name: "Zhang, YiHang", rit: 188, pct: 26, lexile: "360L-510L", rg: "—", note: "" }
+      ];
+
+      // Placeholder 4E students (24 students) so the two-class setup remains complete
+      const extraFirstNames = [
+        "Jayden", "Mia", "Noah", "Sophia", "Lucas", "Emma", "Oliver", "Charlotte",
+        "Amelia", "Benjamin", "Elijah", "Ava", "Isabella", "Henry", "Sebastian", "Evelyn",
+        "Jack", "Harper", "Leo", "Ella", "Daniel", "Scarlett", "Samuel", "Grace"
+      ];
+      const extraLastNames = ["Tam", "Ng", "Cheung", "Lau", "Lam", "Yip", "Fong", "Poon"];
+      const strands = [
+        "Informational Text: Structure & Evidence",
+        "Literary Text: Inference & Theme",
+        "Vocabulary: Context & Nuance"
+      ];
+
+      const profiles = [];
+
+      class4W.forEach((s, idx) => {
+        const effectiveRit = s.rit ?? 175;
+        const band = effectiveRit <= 185 ? "eal-foundation" : effectiveRit <= 205 ? "core-g4" : "stretch-g4";
+        profiles.push({
+          name: s.name,
+          cls: "4W",
+          rit: s.rit,
+          pct: s.pct,
+          lexile: s.lexile,
+          note: s.note,
+          band,
+          strand: strands[idx % strands.length],
+          eal: s.rit !== null && s.rit <= 172,
+          dys: s.rit !== null && s.rit <= 175,
+          l1: s.name.startsWith("Zhang") ? "zh" : "yue",
+          done: s.rit === null ? 0 : idx % 3,
+          mins: s.rit === null ? 10 : 15 + ((idx * 4) % 30)
+        });
+      });
+
+      for (let i = 0; i < 24; i++) {
+        const fn = extraFirstNames[i % extraFirstNames.length];
+        const ln = extraLastNames[i % extraLastNames.length];
+        const rit = 175 + ((i * 7) % 44);
+        const band = rit <= 185 ? "eal-foundation" : rit <= 205 ? "core-g4" : "stretch-g4";
+        profiles.push({
+          name: `${fn} ${ln}`,
+          cls: "4E",
+          rit,
+          pct: null,
+          lexile: band === "eal-foundation" ? "BR-200L" : band === "core-g4" ? "450L-750L" : "800L-1050L",
+          note: "",
+          band,
+          strand: strands[i % strands.length],
+          eal: i % 8 === 0,
+          dys: i % 6 === 0,
+          l1: i % 2 === 0 ? "yue" : "zh",
+          done: i % 3,
+          mins: 15 + ((i * 5) % 35)
+        });
+      }
+
+      let wNum = 1;
+      let eNum = 1;
+      return profiles.map((p) => {
+        const code = p.cls === "4W"
+          ? `RQ-4W-${String(wNum++).padStart(2, "0")}`
+          : `RQ-4E-${String(eNum++).padStart(2, "0")}`;
+
+        // Deterministic per-student progress & skill telemetry so every student has realistic data
+        const seed = (p.name.length * 7 + (p.rit || 180) * 3 + (p.cls === "4W" ? 11 : 23)) % 29;
+        const litTotal = 4 + (seed % 5);
+        const litRight = Math.min(litTotal, Math.max(1, Math.round((litTotal * (45 + ((seed * 9) % 50))) / 100)));
+
+        const infTotal = 4 + ((seed + 2) % 5);
+        const infRight = Math.min(infTotal, Math.max(1, Math.round((infTotal * (40 + ((seed * 7) % 52))) / 100)));
+
+        const vocTotal = 3 + ((seed + 1) % 5);
+        const vocRight = Math.min(vocTotal, Math.max(1, Math.round((vocTotal * (42 + ((seed * 11) % 50))) / 100)));
+
+        const baseAcc = Math.round(((litRight + infRight + vocRight) / (litTotal + infTotal + vocTotal)) * 100);
+      const recentTrend = [
+        Math.max(25, Math.min(100, baseAcc - 12 + (seed % 9))),
+        Math.max(30, Math.min(100, baseAcc - 5 + ((seed * 3) % 11))),
+        Math.max(35, Math.min(100, baseAcc + ((seed * 5) % 10) - 2))
+      ];
+      const weeklyHistory = [
+        { label: "Wk 1", accuracy: recentTrend[0], minutes: Math.max(10, p.mins - 20) },
+        { label: "Wk 2", accuracy: Math.round((recentTrend[0] + recentTrend[1]) / 2), minutes: Math.max(15, p.mins - 14) },
+        { label: "Wk 3", accuracy: recentTrend[1], minutes: Math.max(15, p.mins - 8) },
+        { label: "Wk 4", accuracy: Math.round((recentTrend[1] + recentTrend[2]) / 2), minutes: Math.max(20, p.mins - 4) },
+        { label: "Now", accuracy: recentTrend[2], minutes: p.mins }
+      ];
+
+      const wordLookups = p.rit !== null && p.rit <= 185 ? 9 + (seed % 8) : 3 + (seed % 6);
+        const distractorTrapRate = Math.max(8, Math.min(68, 100 - baseAcc - (seed % 10)));
+        const rapidGuessFlag = p.note.toLowerCase().includes("rapid-guessing");
+
+        return {
+          id: code,
+          qrCode: code,
+          name: p.name,
+          cls: p.cls,
+          rit: p.rit,
+          pct: p.pct,
+          lexile: p.lexile,
+          note: p.note,
+          band: p.band,
+          priorityStrand: p.strand,
+          ealMode: p.eal,
+          dyslexiaMode: p.dys,
+          l1: p.l1,
+          completedCount: p.done,
+          minutesRead: p.mins,
+          progress: {
+            strandAccuracy: {
+              "Literary Text: Inference & Theme": { right: litRight, total: litTotal },
+              "Informational Text: Structure & Evidence": { right: infRight, total: infTotal },
+              "Vocabulary: Context & Nuance": { right: vocRight, total: vocTotal }
+            },
+            recentQuestScores: recentTrend,
+            weeklyHistory,
+            wordLookups,
+            distractorTrapRate,
+            rapidGuessFlag,
+            lastActiveLabel: p.rit === null ? "Awaiting baseline MAP test" : `${1 + (seed % 4)} days ago`
+          }
+        };
+      });
+    }
+
+    const initialRoster = buildInitialRoster();
+
+    const TEACHER_PASSCODE = "4W4E";
+
+    // Up to 5 daily activities covering distinct reading areas and rotating across the week
+    const DAILY_ACTIVITY_AREAS = [
+      {
+        area: "Literary Text: Inference & Character",
+        shortArea: "Literary Inference",
+        title: "Read Between the Lines",
+        desc: "Spot clues about how a character feels or why they act.",
+        actionType: "quest",
+        preferredStrand: "Literary Text: Inference & Theme",
+        passagesByDay: [
+          {
+            title: "The Unopened Letter on the Desk",
+            focus: "Inferring mixed feelings from small actions",
+            strategy: "MAP Strategy: Watch what a character avoids or delays doing to spot hidden feelings.",
+            passage: "Leo set the envelope beside his water bottle before dinner, even though he had waited all week for the camp reply. Every time he walked past the table, he glanced sideways at the paper without picking it up.",
+            eal: {
+              visual: "[Envelope on Table -> Sideways Glance -> Wait to Open]",
+              translations: {
+                yue: "里奧整星期都等回信，但晚飯前只把信放在水壺旁，每次經過都偷偷看一眼卻未拆開。",
+                zh: "里奥整星期都在等回信，但晚饭前只把信放在水壶旁，每次经过都偷看一眼却没拆开。",
+                tl: "Hinintay ni Leo ang sagot buong linggo pero inilagay lang ang liham sa tabi ng bote at sumusulyap nang hindi binubuksan.",
+                ur: "لیو پورے ہفتے خط کا منتظر رہا، مگر کھانے سے پہلے اسے بوتل کے پاس رکھ کر کنکھیوں سے دیکھتا رہا اور کھولا نہیں۔"
+              },
+              keyWords: [
+                { en: "envelope", gloss: "paper letter cover (信封)" },
+                { en: "glanced", gloss: "looked quickly (望一望)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "Why does Leo keep glancing at the envelope without opening it?",
+                options: [
+                  "He feels nervous about what the letter might say even though he wants to know.",
+                  "He forgot that the letter was inside the envelope.",
+                  "He dislikes reading letters written in English."
+                ],
+                correctIndex: 0,
+                explanation: "Waiting all week yet hesitating to open it shows nervous anticipation rather than forgetting or disliking reading."
+              }
+            ]
+          },
+          {
+            title: "Saving the Last Seat",
+            focus: "Reading character intent through quiet choices",
+            strategy: "MAP Strategy: Connect a character's quiet action to how they treat others.",
+            passage: "When the assembly bell rang, Nina slid her backpack onto the empty chair next to her and looked toward the doorway until Sam walked in, smiling as he hurried over.",
+            eal: {
+              visual: "[Backpack on Chair -> Watch Door -> Sam Sits]",
+              translations: {
+                yue: "集會鐘響後，妮娜把書包放好在旁邊空位，望向門口等森走進來。",
+                zh: "集会铃响后，妮娜把书包放在旁边空位上，望着门口等森走进来。",
+                tl: "Pagtunog ng bell, inilagay ni Nina ang bag sa bakanteng upuan sa tabi niya at hinintay si Sam.",
+                ur: "گھنٹی بجنے پر نینا نے ساتھ والی خالی کرسی پر بیگ رکھا اور دروازے کی طرف دیکھ کر سمی کا انتظار کیا۔"
+              },
+              keyWords: [
+                { en: "empty", gloss: "having no one or nothing in it (空的)" },
+                { en: "hurried", gloss: "moved quickly (趕快走)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "What does Nina's action show about her?",
+                options: [
+                  "She saved the seat on purpose for Sam.",
+                  "She did not want anyone to sit in the row.",
+                  "She was trying to leave the hall early."
+                ],
+                correctIndex: 0,
+                explanation: "Placing her bag on the chair and watching the doorway until Sam arrived shows she held the spot for him."
+              }
+            ]
+          },
+          {
+            title: "The Practice Drum",
+            focus: "Inferring patience and self-discipline",
+            strategy: "MAP Strategy: Notice when a character repeats a slow step on purpose.",
+            passage: "Instead of playing the fast drum beat from start to finish, Tariq tapped one slow rhythm with a towel over the drumhead so the sound stayed soft.",
+            eal: {
+              visual: "[Towel on Drum -> Slow Tap -> Soft Sound]",
+              translations: {
+                yue: "塔里克沒有由頭到尾打快節奏，而是用毛巾蓋著鼓面慢慢打，讓聲音保持輕柔。",
+                zh: "塔里克没有从头到尾打快节奏，而是用毛巾盖着鼓面慢慢打，让声音保持轻柔。",
+                tl: "Sa halip na mabilis na tugtog, dahan-dahang pumalo si Tariq nang may tuwalya sa drum para mahina ang tunog.",
+                ur: "تیز بجانے کے بجائے طارق نے ڈھول پر تولیہ رکھ کر آہستہ بجایا تاکہ آواز نرم رہے۔"
+              },
+              keyWords: [
+                { en: "soft", gloss: "quiet and gentle (輕柔的)" },
+                { en: "towel", gloss: "cloth for drying or covering (毛巾)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "Why did Tariq put a towel on the drumhead?",
+                options: [
+                  "To practice quietly without making a loud noise",
+                  "To dry water off a broken drum",
+                  "To hide the drumsticks from his teacher"
+                ],
+                correctIndex: 0,
+                explanation: "The passage directly links the towel and slow tapping to keeping the sound soft while practicing."
+              }
+            ]
+          },
+          {
+            title: "The Extra Bookmark",
+            focus: "Inferring thoughtfulness toward a classmate",
+            strategy: "MAP Strategy: Ask what problem a small object helps solve.",
+            passage: "Before handing back the class library books, Ben slipped a folded strip of card inside Jamal's book because Jamal had lost his place three times that morning.",
+            eal: {
+              visual: "[Lost Place -> Folded Card -> Easy Spot]",
+              translations: {
+                yue: "本在還書前夾了一張摺好的紙卡在賈馬爾的書裏，因為賈馬爾早上三次找不到看到哪裏。",
+                zh: "本在还书前夹了一张折好的纸卡在贾马尔的书里，因为贾马尔早上三次找不到看到哪里。",
+                tl: "Naglagay si Ben ng nakatuping karton sa libro ni Jamal dahil tatlong beses itong nawalan ng pahina.",
+                ur: "بن نے جمال کی کتاب میں کاغذ کی پٹی رکھی کیونکہ جمال صبح تین بار صفحہ بھول چکا تھا۔"
+              },
+              keyWords: [
+                { en: "folded", gloss: "bent over neatly (摺疊的)" },
+                { en: "place", gloss: "the spot where you stopped reading (位置)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "Why did Ben put the folded card inside Jamal's book?",
+                options: [
+                  "To help Jamal keep track of where he stopped reading",
+                  "To cover up a torn page in the book",
+                  "To turn the book into a notebook"
+                ],
+                correctIndex: 0,
+                explanation: "Jamal kept losing his place, so a bookmark helps him find his spot easily."
+              }
+            ]
+          },
+          {
+            title: "Watching the Storm Clouds",
+            focus: "Inferring readiness from preparation",
+            strategy: "MAP Strategy: Look at what a character packs before leaving.",
+            passage: "Although the morning sun was shining brightly, Sora packed a spare pair of socks in a zip bag at the bottom of her school bag before heading out.",
+            eal: {
+              visual: "[Sunny Morning -> Zip Bag + Socks -> Ready for Rain]",
+              translations: {
+                yue: "雖然早上陽光普照，索拉出門前仍在書包底放了一對裝在密實袋的後備襪子。",
+                zh: "虽然早上阳光普照，索拉出门前仍在书包底放了一对装在密封袋的后备袜子。",
+                tl: "Kahit maaraw sa umaga, nag-impake pa rin si Sora ng dagdag na medyas sa zip bag bago umalis.",
+                ur: "اگرچہ صبح دھوپ تھی، سورا نے نکلنے سے پہلے زپ بیگ میں اضافی جرابیں رکھ لیں۔"
+              },
+              keyWords: [
+                { en: "spare", gloss: "extra in case needed (後備的)" },
+                { en: "bag", gloss: "pouch or pack (袋 / 書包)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "What does Sora's action suggest about how she plans ahead?",
+                options: [
+                  "She prepares for sudden weather changes even when the day starts sunny.",
+                  "She expects her shoes to shrink during recess.",
+                  "She plans to walk barefoot all afternoon."
+                ],
+                correctIndex: 0,
+                explanation: "Packing dry socks in a zip bag despite morning sun shows she prepares for possible rain or wet conditions."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        area: "Informational Text: Evidence & Structure",
+        shortArea: "Informational Evidence",
+        title: "Fact & Claim Match",
+        desc: "Connect real-world facts to the main idea or cause.",
+        actionType: "quest",
+        preferredStrand: "Informational Text: Structure & Evidence",
+        passagesByDay: [
+          {
+            title: "Why Roof Gardens Help Buildings",
+            focus: "Spotting how facts support a main idea",
+            strategy: "MAP Strategy: Match the question to the exact cause-and-effect detail in the text.",
+            passage: "Plants growing on flat roofs block direct sunlight from hitting the roof surface. Because less heat enters the ceiling below, rooms on the top floor stay cooler on hot days.",
+            eal: {
+              visual: "[Roof Plants -> Block Sun -> Cooler Top Rooms]",
+              translations: {
+                yue: "平頂屋上的植物擋住陽光直射屋頂，頂層房間在炎熱的日子會較涼快。",
+                zh: "平顶屋上的植物挡住阳光直射屋顶，顶层房间在炎热的日子会较凉快。",
+                tl: "Hinaharangan ng mga halaman sa bubong ang sikat ng araw kaya mas malamig ang itaas na silid.",
+                ur: "چھت پر لگے پودے براہِ راست دھوپ روکتے ہیں جس سے اوپری کمرے ٹھنڈے رہتے ہیں۔"
+              },
+              keyWords: [
+                { en: "block", gloss: "stop or get in the way of (擋住)" },
+                { en: "cooler", gloss: "less hot (較涼快)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "How do roof plants help keep top-floor rooms cooler?",
+                options: [
+                  "They block direct sunlight from reaching the roof.",
+                  "They blow cold air out of classroom windows.",
+                  "They turn the roof into a swimming pool."
+                ],
+                correctIndex: 0,
+                explanation: "The passage states that roof plants block direct sunlight so less heat enters below."
+              }
+            ]
+          },
+          {
+            title: "How Bridges Handle Heavy Loads",
+            focus: "Identifying the purpose of an example",
+            strategy: "MAP Strategy: Check what feature makes a structure strong.",
+            passage: "Triangle shapes are common in metal bridges because triangles do not bend out of shape easily when weight presses down on them.",
+            eal: {
+              visual: "[Heavy Weight -> Triangle Frame -> Steady Shape]",
+              translations: {
+                yue: "金屬橋常見三角形結構，因為受壓時三角形不易變形。",
+                zh: "金属桥常见三角形结构，因为受压时三角形不易变形。",
+                tl: "Karaniwan ang tatsulok sa mga tulay dahil hindi madaling mabaluktot kapag may bigat.",
+                ur: "پلوں میں تکونیں اس لیے ہوتی ہیں کہ وزن پڑنے پر وہ آسانی سے ٹیڑھی نہیں ہوتیں۔"
+              },
+              keyWords: [
+                { en: "heavy", gloss: "weighing a lot (重的)" },
+                { en: "shape", gloss: "outer form (形狀)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "Why do builders use triangle shapes in bridges?",
+                options: [
+                  "Triangles resist bending when weight presses on them.",
+                  "Triangles make bridges lighter than air.",
+                  "Triangles stop cars from driving fast."
+                ],
+                correctIndex: 0,
+                explanation: "The text explains that triangles keep their shape well when weight presses down."
+              }
+            ]
+          },
+          {
+            title: "Why Sea Otters Groom Their Fur",
+            focus: "Connecting an action to its biological purpose",
+            strategy: "MAP Strategy: Look for 'so that' or 'which traps' to find how a trait works.",
+            passage: "Sea otters spend hours licking and rubbing their fur to trap tiny air bubbles. Those trapped bubbles act like a warm coat in cold ocean water.",
+            eal: {
+              visual: "[Fur Grooming -> Air Bubbles -> Warmth in Water]",
+              translations: {
+                yue: "海獺花時間梳理毛髮以困住微小氣泡，在冷水中像保暖外套一樣。",
+                zh: "海獭花时间梳理毛发以困住微小气泡，在冷水中像保暖外套一样。",
+                tl: "Nililinis ng sea otter ang balahibo para makulong ang bula ng hangin at manatiling mainit.",
+                ur: "سمندری اودبلاؤ کھال سنوار کر ہوا کے بلبلے پھنساتے ہیں تاکہ ٹھنڈے پانی میں گرم رہیں۔"
+              },
+              keyWords: [
+                { en: "trap", gloss: "hold or catch inside (困住 / 留住)" },
+                { en: "warm", gloss: "having heat (溫暖的)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "What do the trapped air bubbles do for a sea otter?",
+                options: [
+                  "They help keep the otter warm in cold water.",
+                  "They help the otter fly above the waves.",
+                  "They turn salt water into fresh water."
+                ],
+                correctIndex: 0,
+                explanation: "The second sentence states that trapped bubbles act like a warm coat in cold ocean water."
+              }
+            ]
+          },
+          {
+            title: "Why Bike Helmets Have Foam Inside",
+            focus: "Matching evidence to a safety claim",
+            strategy: "MAP Strategy: Find the detail that explains how the material protects the head.",
+            passage: "A hard outer shell protects a bike helmet from sharp edges, while thick foam inside crushes slowly to cushion a bump during a fall.",
+            eal: {
+              visual: "[Hard Shell + Soft Foam -> Cushions Bump]",
+              translations: {
+                yue: "硬外殼防尖物，裏面厚泡棉慢慢受壓以緩衝撞擊。",
+                zh: "硬外壳防尖物，里面厚泡沫慢慢受压以缓冲撞击。",
+                tl: "Pinoprotektahan ng matigas na shell at malambot na foam ang ulo kapag nadulas.",
+                ur: "سخت خول اور اندرونی جھاگ گرنے کے دوران ٹکر کا اثر کم کرتے ہیں۔"
+              },
+              keyWords: [
+                { en: "foam", gloss: "soft light material with tiny holes (泡棉)" },
+                { en: "bump", gloss: "a light hit or knock (碰撞)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "What role does the foam inside the helmet serve?",
+                options: [
+                  "It crushes slowly to cushion a bump.",
+                  "It paints bright stripes on the road.",
+                  "It keeps the helmet from touching the head."
+                ],
+                correctIndex: 0,
+                explanation: "The passage notes that the foam inside crushes slowly to cushion a bump."
+              }
+            ]
+          },
+          {
+            title: "How Streetlights Save Energy",
+            focus: "Identifying the main point of a short report",
+            strategy: "MAP Strategy: Ask what change makes the biggest difference in the paragraph.",
+            passage: "Switching old bulbs to LED streetlights cuts electricity use and lets city workers replace bulbs less often because LEDs last much longer.",
+            eal: {
+              visual: "[LED Bulbs -> Less Power + Longer Life]",
+              translations: {
+                yue: "把舊燈泡換成 LED 街燈可減少用電，而且壽命更長、更換較少。",
+                zh: "把旧灯泡换成 LED 路灯可减少用电，而且寿命更长、更换较少。",
+                tl: "Nakakabawas ng kuryente at mas matagal gamitin ang mga LED na ilaw sa kalye.",
+                ur: "ایل ای ڈی اسٹریٹ لائٹس بجلی بچاتی ہیں اور زیادہ عرصے تک چلتی ہیں۔"
+              },
+              keyWords: [
+                { en: "cuts", gloss: "reduces or lowers (減少)" },
+                { en: "longer", gloss: "for more time (更長久)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "What are two benefits of LED streetlights mentioned in the passage?",
+                options: [
+                  "They use less electricity and last longer.",
+                  "They run on wind power and grow leaves.",
+                  "They make traffic lights turn green faster."
+                ],
+                correctIndex: 0,
+                explanation: "The text highlights lower electricity use and longer bulb life."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        area: "Vocabulary & Context Clues",
+        shortArea: "Vocabulary Clues",
+        title: "Word Detective",
+        desc: "Use nearby words and picture/L1 hints to unlock meaning.",
+        actionType: "quest",
+        preferredStrand: "Vocabulary: Context & Nuance",
+        passagesByDay: [
+          {
+            title: "The Fragile Glass Bowl",
+            focus: "Using context clues to define 'fragile'",
+            strategy: "MAP Strategy: Read the words right after the target word to see what happens if it is handled roughly.",
+            passage: "Dad carried the fragile glass bowl with both hands because it could crack easily if it slipped onto the tile floor.",
+            eal: {
+              visual: "[Glass Bowl -> Could Crack Easily -> Fragile]",
+              translations: {
+                yue: "爸爸用雙手捧著易碎的玻璃碗，因為跌在磁磚上很容易碎裂。",
+                zh: "爸爸用双手捧着易碎的玻璃碗，因为掉在瓷砖上很容易碎裂。",
+                tl: "Maingat na hawak ni Tatay ang marupok na mangkok dahil madali itong mabasag.",
+                ur: "ابو نے نازک شیشے کا پیالہ دونوں ہاتھوں سے پکڑا کیونکہ وہ آسانی سے ٹوٹ سکتا تھا۔"
+              },
+              keyWords: [
+                { en: "fragile", gloss: "easily broken (易碎的)" },
+                { en: "crack", gloss: "break or split slightly (裂開 / 碎裂)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "What does 'fragile' mean in this sentence?",
+                options: [
+                  "Easily broken",
+                  "Very heavy like a rock",
+                  "Too hot to touch"
+                ],
+                correctIndex: 0,
+                explanation: "The clue 'could crack easily if it slipped' shows that 'fragile' means easily broken."
+              }
+            ]
+          },
+          {
+            title: "A Tiny Glimpse of the Moon",
+            focus: "Using surrounding clues for 'glimpse'",
+            strategy: "MAP Strategy: Look at how long the person could see the object.",
+            passage: "Between two tall buildings, Hana caught a brief glimpse of the moon for just two seconds before clouds covered it again.",
+            eal: {
+              visual: "[Two Seconds -> Quick Peek -> Glimpse]",
+              translations: {
+                yue: "在高樓之間，哈娜只在雲層再次遮住前看到了月亮兩秒鐘的短暫一眼。",
+                zh: "在高楼之间，哈娜只在云层再次遮住前看到了月亮两秒钟的短暂一眼。",
+                tl: "Sa loob ng dalawang segundo, saglit lang nakita ni Hana ang buwan.",
+                ur: "بادلوں کے چھانے سے پہلے ہانا نے صرف دو سیکنڈ کے لیے چاند کی ہلکی سی جھلک دیکھی۔"
+              },
+              keyWords: [
+                { en: "glimpse", gloss: "a quick, short look (瞥見 / 短暫一眼)" },
+                { en: "brief", gloss: "lasting a short time (短暫的)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "In this sentence, a 'glimpse' is best described as:",
+                options: [
+                  "A quick, short look",
+                  "A loud sound in the night",
+                  "A map of the stars"
+                ],
+                correctIndex: 0,
+                explanation: "'Brief' and 'for just two seconds' show that Hana only saw the moon for a quick moment."
+              }
+            ]
+          },
+          {
+            title: "Sturdy Shoes for the Trail",
+            focus: "Using contrast clues to understand 'sturdy'",
+            strategy: "MAP Strategy: Compare the chosen item with weak or worn-out items.",
+            passage: "Skip your thin slippers and wear sturdy hiking boots that can handle rocky paths and mud.",
+            eal: {
+              visual: "[Not Thin Slippers -> Strong Boots -> Sturdy]",
+              translations: {
+                yue: "別穿薄拖鞋，改穿結實的登山鞋，以應付石路和泥濘。",
+                zh: "别穿薄拖鞋，改穿结实的登山鞋，以应付石路和泥泞。",
+                tl: "Magsuot ng matibay na bota sa halip na manipis na tsinelas sa mabato at maputik na daan.",
+                ur: "پتلی چپل کے بجائے مضبوط جوتے پہنیں جو پتھریلے راستے سہہ سکیں۔"
+              },
+              keyWords: [
+                { en: "sturdy", gloss: "strong and well-built (結實的 / 堅固的)" },
+                { en: "rocky", gloss: "full of stones or rocks (多石的)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "What does 'sturdy' mean here?",
+                options: [
+                  "Strong and able to handle rough use",
+                  "Made of paper",
+                  "Too small to wear"
+                ],
+                correctIndex: 0,
+                explanation: "Contrasting 'sturdy hiking boots' with 'thin slippers' on rocky paths shows 'sturdy' means strong."
+              }
+            ]
+          },
+          {
+            title: "The Crowded Bus Stop",
+            focus: "Using context to figure out 'packed'",
+            strategy: "MAP Strategy: Look at what happens when there is no room left.",
+            passage: "The morning bus was so packed that there were no empty seats left and riders stood close together.",
+            eal: {
+              visual: "[No Empty Seats -> Standing Close -> Packed]",
+              translations: {
+                yue: "早上巴士非常擠迫，沒有空位，乘客要站得很近。",
+                zh: "早上巴士非常挤迫，没有空位，乘客要站得很近。",
+                tl: "Puno na puno ang bus sa umaga kaya wala nang bakanteng upuan.",
+                ur: "صبح کی بس اتنی بھری ہوئی تھی کہ کوئی خالی سیٹ نہ تھی۔"
+              },
+              keyWords: [
+                { en: "packed", gloss: "completely full (擠滿的 / 坐滿的)" },
+                { en: "empty", gloss: "not having anything inside (空的)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "Here, 'packed' means:",
+                options: [
+                  "Completely full of people",
+                  "Wrapped in ribbon",
+                  "Empty and quiet"
+                ],
+                correctIndex: 0,
+                explanation: "Having 'no empty seats left' and people standing close together means the bus was full."
+              }
+            ]
+          },
+          {
+            title: "A Calm Voice in the Noise",
+            focus: "Understanding 'soothe' from context",
+            strategy: "MAP Strategy: Check how the character feels after the action happens.",
+            passage: "A gentle song helped soothe the scared puppy until its shaking stopped and it fell asleep.",
+            eal: {
+              visual: "[Scared Puppy -> Gentle Song -> Calm & Asleep]",
+              translations: {
+                yue: "輕柔的歌聲安撫了害怕的小狗，直到牠不再發抖並睡著。",
+                zh: "轻柔的歌声安抚了害怕的小狗，直到它不再发抖并睡着。",
+                tl: "Pinakalma ng malumanay na kanta ang takot na tuta hanggang makatulog ito.",
+                ur: "نرم گانے نے ڈرے ہوئے کتے کے بچے کو پرسکون کر دیا یہاں تک کہ وہ سو گیا۔"
+              },
+              keyWords: [
+                { en: "soothe", gloss: "make calm or less upset (安撫 / 平靜)" },
+                { en: "scared", gloss: "afraid or frightened (害怕的)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "In this passage, what does 'soothe' mean?",
+                options: [
+                  "To calm down someone who is upset or afraid",
+                  "To wake someone up with a loud bell",
+                  "To make food taste spicy"
+                ],
+                correctIndex: 0,
+                explanation: "The scared puppy stopped shaking and fell asleep, showing 'soothe' means to calm."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        area: "Fluency, Decoding & Listen-Track",
+        shortArea: "Fluency & Listen",
+        title: "Hear & Read Along",
+        desc: "Use Read Aloud pacing and clear spacing to build confidence.",
+        actionType: "listen-quest",
+        requiresSupport: ["eal", "dyslexia"],
+        preferredStrand: null,
+        passagesByDay: [
+          {
+            title: "Step by Step Across the Stones",
+            focus: "Smooth phrasing and listening while tracking words",
+            strategy: "Fluency Tip: Pause slightly at commas and periods, and point to each word as you listen.",
+            passage: "Step by step, Ken crossed the creek on flat stones. Water rushed past his toes, cool and clear. At the far bank, he waved to his friend.",
+            eal: {
+              visual: "[Flat Stones -> Cool Creek -> Far Bank]",
+              translations: {
+                yue: "健踏著扁平的石頭一步步過溪，清涼的河水從腳趾旁流過。",
+                zh: "健踩着扁平的石头一步步过溪，清凉的河水从脚趾旁流过。",
+                tl: "Hakbang-hakbang na tumawid si Ken sa batuhan habang dumadaloy ang malinaw na tubig.",
+                ur: "کن ہموار پتھروں پر قدم رکھ کر ندی پار کر گیا جبکہ ٹھنڈا پانی بہہ رہا تھا۔"
+              },
+              keyWords: [
+                { en: "creek", gloss: "a small stream (小溪)" },
+                { en: "bank", gloss: "the side or edge of a stream (河岸)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "Where did Ken go after crossing on the flat stones?",
+                options: [
+                  "He reached the far bank and waved to his friend.",
+                  "He climbed to the top of a mountain.",
+                  "He got on a train to school."
+                ],
+                correctIndex: 0,
+                explanation: "The last sentence says he reached the far bank and waved to his friend."
+              }
+            ]
+          },
+          {
+            title: "Reading aloud with Expression",
+            focus: "Matching voice tone to punctuation and meaning",
+            strategy: "Fluency Tip: Let your voice rise a little on questions and sound steady on statements.",
+            passage: "Is the library open after lunch? Yes, the doors stay open until five. Grab a notebook and pick a quiet table.",
+            eal: {
+              visual: "[Ask Question -> Check Answer -> Quiet Reading]",
+              translations: {
+                yue: "午飯後圖書館開門嗎？是的，開到五點，拿好筆記本找個安靜的桌子吧。",
+                zh: "午饭后图书馆开门吗？是的，开到五点，拿好笔记本找个安静的桌子吧。",
+                tl: "Bukas ba ang aklatan pagkatapos ng tanghalian? Oo, hanggang alas-singko ito bukas.",
+                ur: "کیا دوپہر کے کھانے کے بعد لائبریری کھلی ہے؟ جی ہاں، پانچ بجے تک کھلی ہے۔"
+              },
+              keyWords: [
+                { en: "quiet", gloss: "making little or no noise (安靜的)" },
+                { en: "until", gloss: "up to a certain time (直到)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "Until what time do the library doors stay open?",
+                options: [
+                  "Until five",
+                  "Until nine in the morning",
+                  "Only until noon"
+                ],
+                correctIndex: 0,
+                explanation: "The second sentence states that the doors stay open until five."
+              }
+            ]
+          },
+          {
+            title: "Clapping Syllables in Long Words",
+            focus: "Breaking longer words into beats for smooth reading",
+            strategy: "Fluency Tip: Clap each vowel beat—pen-cil, win-dow, gar-den—before blending the whole word.",
+            passage: "Every morning in the garden, the yellow butterfly landed on a purple flower beside the wooden bench.",
+            eal: {
+              visual: "[gar-den + but-ter-fly + pur-ple -> Smooth Read]",
+              translations: {
+                yue: "每天早上在花園裏，黃色蝴蝶都會停在木長凳旁紫色的花上。",
+                zh: "每天早上在花园里，黄色蝴蝶都会停在木长凳旁紫色的花上。",
+                tl: "Tuwing umaga sa hardin, dumadapo ang dilaw na paru-paro sa lila na bulaklak.",
+                ur: "ہر صبح باغ میں پیلی تتلی لکڑی کے بنچ کے پاس جامنی پھول پر بیٹھتی ہے۔"
+              },
+              keyWords: [
+                { en: "garden", gloss: "yard where plants or flowers grow (花園)" },
+                { en: "bench", gloss: "long seat for two or more people (長凳)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "Where was the purple flower located?",
+                options: [
+                  "Beside the wooden bench in the garden",
+                  "Inside a locked drawer",
+                  "On top of a school bus"
+                ],
+                correctIndex: 0,
+                explanation: "The passage says the purple flower was beside the wooden bench in the garden."
+              }
+            ]
+          },
+          {
+            title: "A Steady Pace on Page Four",
+            focus: "Building confidence without rushing",
+            strategy: "Fluency Tip: Reading at an even, steady speed helps you remember what you just read.",
+            passage: "Maya took a slow breath before turning to page four. Taking her time helped her catch every detail of the map.",
+            eal: {
+              visual: "[Slow Breath -> Steady Pace -> Catch Map Details]",
+              translations: {
+                yue: "瑪雅翻到第四頁前先深呼吸一下，放慢速度讓她看清地圖的每個細節。",
+                zh: "玛雅翻到第四页前先深呼吸一下，放慢速度让她看清地图的每个细节。",
+                tl: "Humugot muna ng malalim na hininga si Maya bago buksan ang pahina apat.",
+                ur: "چوتھا صفحہ پلٹنے سے پہلے مایا نے گہرا سانس لیا تاکہ نقشے کی تفصیلات سمجھ سکے۔"
+              },
+              keyWords: [
+                { en: "breath", gloss: "air taken into or out of the lungs (呼吸)" },
+                { en: "detail", gloss: "a small fact or part (細節)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "What helped Maya notice details on the map?",
+                options: [
+                  "Taking her time and not rushing",
+                  "Closing her eyes while walking",
+                  "Skipping every other page"
+                ],
+                correctIndex: 0,
+                explanation: "The text says taking her time helped her catch every detail of the map."
+              }
+            ]
+          },
+          {
+            title: "Echo Reading with a Partner",
+            focus: "Listening carefully and repeating with clear rhythm",
+            strategy: "Fluency Tip: Listen to how the voice groups words together, then repeat smoothly.",
+            passage: "First we listen to the sentence, then we read it out loud together. Soon the tricky words feel much easier.",
+            eal: {
+              visual: "[Listen First -> Read Together -> Easier Words]",
+              translations: {
+                yue: "先聽句子，再一起大聲朗讀，很快難讀的字就會變得容易得多。",
+                zh: "先听句子，再一起大声朗读，很快难读的字就会变得容易得多。",
+                tl: "Makinig muna sa pangungusap, pagkatapos ay basahin nang sabay-sabay.",
+                ur: "پہلے جملہ سنیں، پھر مل کر بلند آواز سے پڑھیں تاکہ مشکل الفاظ آسان لگیں۔"
+              },
+              keyWords: [
+                { en: "together", gloss: "with each other in a group (一起)" },
+                { en: "easier", gloss: "less hard to do (更容易的)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "What happens as the readers practice listening and reading together?",
+                options: [
+                  "Tricky words start feeling easier.",
+                  "The book disappears from the table.",
+                  "They stop reading stories completely."
+                ],
+                correctIndex: 0,
+                explanation: "The final sentence notes that tricky words feel much easier with practice."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        area: "Independent Reading & Book Hook",
+        shortArea: "Book Hook Log",
+        title: "Share Your Book Hook",
+        desc: "Log minutes read and write a short hook for classmates.",
+        actionType: "log",
+        preferredStrand: null,
+        passagesByDay: [
+          {
+            title: "What Makes a Great Book Hook?",
+            focus: "Spotting a mystery or problem that makes others curious",
+            strategy: "Book Hook Tip: Name a character and a tricky problem—without spoiling the ending!",
+            passage: "A strong book hook introduces a character and a problem in two short sentences, such as: 'Juno finds a locked diary in the attic and has one week before the house is sold.'",
+            eal: {
+              visual: "[Character + Problem -> Curiosity -> Pick Up Book]",
+              translations: {
+                yue: "好的讀書推介會用兩句簡短的話帶出角色和難題，吸引同學想看下去。",
+                zh: "好的读书推介会用两句简短的话带出角色和难题，吸引同学想看下去。",
+                tl: "Ipinapakilala ng mahusay na book hook ang tauhan at problema nang hindi sinasabi ang wakas.",
+                ur: "اچھی کتاب کا تعارف کردار اور مسئلہ مختصر طور پر بیان کرتا ہے تاکہ دلچسپی بڑھے۔"
+              },
+              keyWords: [
+                { en: "locked", gloss: "closed with a key or latch (上鎖的)" },
+                { en: "attic", gloss: "space or room just under the roof (閣樓)" }
+              ]
+            },
+            questions: [
+              {
+                prompt: "What does a good book hook do for classmates?",
+                options: [
+                  "It shares an interesting problem to spark curiosity without giving away the ending.",
+                  "It lists every single page number in the book.",
+                  "It tells the final page so nobody has to read."
+                ],
+                correctIndex: 0,
+                explanation: "A strong hook builds interest around a character's situation without spoiling the story."
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const STANDARD_FIFTH_ACTIVITY = {
+      area: "Main Idea & Author's Purpose",
+      shortArea: "Main Idea & Purpose",
+      title: "Spot the Author's Point",
+      desc: "Decide why the author wrote the passage and which detail backs it up.",
+      actionType: "quest",
+      preferredStrand: "Informational Text: Structure & Evidence",
+      passagesByDay: [
+        {
+          title: "Why Community Seed Libraries Share Packets",
+          focus: "Identifying why a program helps neighborhood gardeners",
+          strategy: "MAP Strategy: Ask what problem the program solves for people who grow plants.",
+          passage: "Community seed libraries let neighbors borrow flower and vegetable seeds in spring and return saved seeds in autumn. Beginners can try growing new crops without buying full packets of seeds they might not finish.",
+          questions: [
+            {
+              prompt: "Why does the passage mention that beginners do not have to buy full packets?",
+              options: [
+                "To show how seed libraries make trying new plants easier and less wasteful",
+                "To argue that stores should stop selling garden tools",
+                "To explain how seeds travel on the wind"
+              ],
+              correctIndex: 0,
+              explanation: "Avoiding buying full packets they might not finish makes trying new plants practical for beginners."
+            }
+          ]
+        },
+        {
+          title: "How Ramps Help More Than Wheelchairs",
+          focus: "Recognizing broader benefits of a design choice",
+          strategy: "MAP Strategy: Look for examples of other people who use the same feature.",
+          passage: "Sidewalk ramps were originally added for wheelchair users, but delivery workers pushing carts and parents with strollers use them every day too. Smooth slopes make moving heavy or rolling loads safer for everyone.",
+          questions: [
+            {
+              prompt: "What is the main point of this passage?",
+              options: [
+                "Sidewalk ramps help many different people move loads safely, beyond their first purpose.",
+                "Delivery carts should replace sidewalks in busy neighborhoods.",
+                "Strollers are only allowed on ramps during winter."
+              ],
+              correctIndex: 0,
+              explanation: "The text shows that ramps benefit wheelchair users, cart pushers, and stroller parents alike."
+            }
+          ]
+        },
+        {
+          title: "Why Museums Rotate Exhibits",
+          focus: "Connecting an action to a visitor goal",
+          strategy: "MAP Strategy: Check what changes when a museum swaps displays.",
+          passage: "Museums rotate special exhibits every few months so returning visitors can discover fresh topics and light-sensitive paintings stay protected from long exposure.",
+          questions: [
+            {
+              prompt: "Why do museums rotate special exhibits?",
+              options: [
+                "To offer new topics for repeat visitors and protect delicate items from too much light",
+                "To close the building for half of every year",
+                "To make every painting the exact same size"
+              ],
+              correctIndex: 0,
+              explanation: "Both visitor variety and protecting light-sensitive artwork are stated as reasons for rotating exhibits."
+            }
+          ]
+        },
+        {
+          title: "Why Libraries Group Books by Topic",
+          focus: "Understanding how organization helps a reader",
+          strategy: "MAP Strategy: Ask how a layout helps someone looking for information.",
+          passage: "Grouping nonfiction books by topic lets a curious reader compare several books on volcanoes or space in one spot instead of searching across the whole room.",
+          questions: [
+            {
+              prompt: "How does grouping nonfiction books by topic help readers?",
+              options: [
+                "It lets them find and compare books on one subject in one place.",
+                "It changes the number of pages inside each book.",
+                "It keeps readers from checking out more than one book."
+              ],
+              correctIndex: 0,
+              explanation: "Grouping by topic saves searching across the room and lets readers compare books on a subject together."
+            }
+          ]
+        },
+        {
+          title: "Why Short Breaks Aid Focus",
+          focus: "Identifying the cause-and-effect claim in a short text",
+          strategy: "MAP Strategy: Look for what happens after a brief rest.",
+          passage: "Taking a two-minute stretch away from a screen helps eyes relax and makes it easier to return to reading with fresh attention.",
+          questions: [
+            {
+              prompt: "What effect does a short break have according to the passage?",
+              options: [
+                "It helps eyes relax and supports fresh attention when returning to reading.",
+                "It erases everything a reader learned earlier.",
+                "It makes reading twice as long."
+              ],
+              correctIndex: 0,
+              explanation: "The passage states that a brief stretch relaxes eyes and restores attention for reading."
+            }
+          ]
+        }
+      ]
+    };
+
+    function getDefaultDayIndex() {
+      const jsDay = new Date().getDay(); // 0=Sun..6=Sat
+      return jsDay === 0 ? 4 : Math.min(4, jsDay - 1);
+    }
+
+    const state = {
+      signedIn: false,
+      role: "student", // "student" or "teacher"
+      currentStudentId: "RQ-4W-01",
+      teacherClassFilter: "all",
+      dailyDayIndex: getDefaultDayIndex(),
+      streak: 4,
+      minutes: 35,
+      completedIds: [],
+      completedDailyKeys: [],
+      answeredCount: 0,
+      correctCount: 0,
+      learnerBand: "eal-foundation",
+      dyslexiaMode: false,
+      ealMode: true,
+      ealLang: "yue",
+      strandStats: {
+        "Literary Text: Inference & Theme": { right: 1, total: 2 },
+        "Informational Text: Structure & Evidence": { right: 1, total: 2 },
+        "Vocabulary: Context & Nuance": { right: 1, total: 1 }
+      },
+      roster: structuredClone(initialRoster),
+      quests: structuredClone(initialQuests),
+      logs: structuredClone(initialLogs),
+      activeQuestIndex: 0,
+      activeQIndex: 0,
+      answeredCurrentQ: false
+    };
+
+    function buildAttemptFeedback(quest, q, selectedIdx, isCorrect) {
+      const chosenText = q.options[selectedIdx] || "That choice";
+      const strandName = quest.strand.split(":")[0];
+
+      if (isCorrect) {
+        return `<strong>Correct!</strong> Why this works: ${escapeHtml(q.explanation)}`;
+      }
+
+      // Concise, targeted explanation of why the selected choice is wrong + how to check
+      let whyWrong = `"${chosenText}" does not match what the passage actually states or supports.`;
+      if (strandName === "Literary Text") {
+        whyWrong = `"${chosenText}" is wrong because the text does not back up that feeling or reason for the character's action.`;
+      } else if (strandName === "Informational Text") {
+        whyWrong = `"${chosenText}" is wrong because it either brings in outside ideas or does not explain the passage's point/cause.`;
+      } else if (strandName === "Vocabulary") {
+        whyWrong = `"${chosenText}" is wrong because it does not fit the meaning or tone shown in the sentence.`;
+      }
+
+      return `<strong>Why that's wrong:</strong> ${escapeHtml(whyWrong)} Try another option.`;
+    }
+
+    function getCurrentStudent() {
+      return state.roster.find((s) => s.id === state.currentStudentId) || state.roster[0];
+    }
+
+    function syncStudentToState(student) {
+      if (!student) return;
+      state.currentStudentId = student.id;
+      state.learnerBand = student.band;
+      state.dyslexiaMode = student.dyslexiaMode;
+      state.ealMode = student.ealMode;
+      state.ealLang = student.l1;
+      state.minutes = student.minutesRead;
+      applyAccessibilityModes();
+    }
+
+    function getStudentChoiceQuests(student) {
+      const matchingBand = state.quests
+        .map((q, idx) => ({ q, idx }))
+        .filter(({ q }) => q.band === student.band);
+      const priorityMatch = matchingBand.filter(({ q }) => q.strand === student.priorityStrand);
+      const others = state.quests
+        .map((q, idx) => ({ q, idx }))
+        .filter(({ idx }) => !priorityMatch.some((p) => p.idx === idx));
+      return [...priorityMatch, ...matchingBand.filter((m) => !priorityMatch.some((p) => p.idx === m.idx)), ...others].slice(0, 3);
+    }
+
+    function getVisibleQuestIndices() {
+      const indices = state.quests
+        .map((q, idx) => ({ q, idx }))
+        .filter(({ q }) => state.learnerBand === "all" || !q.band || q.band === state.learnerBand)
+        .map(({ idx }) => idx);
+      return indices.length > 0 ? indices : state.quests.map((_, idx) => idx);
+    }
+
+    function getRotatedDailyActivities() {
+      const dayIdx = Number(state.dailyDayIndex) || 0;
+      const student = getCurrentStudent();
+      // Strictly reserve EAL/dyslexia-specific support activities for students in those groups
+      const canUseSupportActivity = state.role === "teacher" || Boolean(student && (student.ealMode || student.dyslexiaMode));
+      const pool = DAILY_ACTIVITY_AREAS.map((item) =>
+        item.actionType === "listen-quest" && !canUseSupportActivity ? STANDARD_FIFTH_ACTIVITY : item
+      );
+
+      const rotated = [];
+      for (let i = 0; i < 5; i++) {
+        const baseArea = pool[(dayIdx + i) % pool.length];
+        const variants = baseArea.passagesByDay || [];
+        const chosenPassage = variants[dayIdx % variants.length] || variants[0];
+        rotated.push({
+          ...baseArea,
+          slotIndex: i,
+          passageData: chosenPassage
+        });
+      }
+      return rotated;
+    }
+
+    function buildQuestFromActivity(act, student) {
+      const p = act.passageData;
+      const bandLabelMap = {
+        "eal-foundation": "Foundation / EAL Scaffold (BR–185 RIT)",
+        "core-g4": "Developing G4 (186–205 RIT)",
+        "stretch-g4": "Stretch / High G4 (206–221+ RIT)"
+      };
+      const allowEal = Boolean(student && student.ealMode);
+      return {
+        id: `daily-d${state.dailyDayIndex}-s${act.slotIndex}`,
+        band: student.band,
+        bandLabel: bandLabelMap[student.band] || "Grade 4",
+        title: p.title,
+        strand: act.preferredStrand || act.area,
+        focus: `${act.shortArea} • ${p.focus}`,
+        strategy: p.strategy,
+        passage: p.passage,
+        eal: allowEal ? p.eal : undefined,
+        questions: p.questions
+      };
+    }
+
+    function startDailyActivity(slotIndex) {
+      const student = getCurrentStudent();
+      const activities = getRotatedDailyActivities();
+      const act = activities[slotIndex] || activities[0];
+      const dailyKey = `day${state.dailyDayIndex}-slot${slotIndex}`;
+      if (!state.completedDailyKeys.includes(dailyKey)) {
+        state.completedDailyKeys.push(dailyKey);
+      }
+
+      if (act.actionType === "log") {
+        switchTab("log");
+        renderLogs();
+        renderDailyActivities();
+        return;
+      }
+
+      const customDailyQuest = buildQuestFromActivity(act, student);
+      const existingIdx = state.quests.findIndex((q) => q.id === customDailyQuest.id);
+      let qIdx = 0;
+      if (existingIdx !== -1) {
+        state.quests[existingIdx] = customDailyQuest;
+        qIdx = existingIdx;
+      } else {
+        state.quests.push(customDailyQuest);
+        qIdx = state.quests.length - 1;
+      }
+
+      openQuest(qIdx);
+      // Only enable dyslexia/TTS pacing automatically when the student actually has dyslexia or EAL support
+      if (act.actionType === "listen-quest" && (student.dyslexiaMode || student.ealMode)) {
+        state.dyslexiaMode = true;
+        applyAccessibilityModes();
+        document.getElementById("listen-btn").click();
+      }
+      renderDailyActivities();
+    }
+
+    function applyAccessibilityModes() {
+      document.body.classList.toggle("dyslexia-mode", state.dyslexiaMode);
+      const dysBtn = document.getElementById("toggle-dyslexia");
+      const ealBtn = document.getElementById("toggle-eal");
+      dysBtn.classList.toggle("active", state.dyslexiaMode);
+      ealBtn.classList.toggle("active", state.ealMode);
+      document.getElementById("learner-band-select").value = state.learnerBand;
+      document.getElementById("eal-lang-select").value = state.ealLang;
+    }
+
+    function renderRoleAndChrome() {
+      const student = getCurrentStudent();
+      const isTeacher = state.role === "teacher";
+
+      document.getElementById("signin-gateway").classList.toggle("hidden", state.signedIn);
+      document.getElementById("app-workspace").classList.toggle("hidden", !state.signedIn);
+      document.getElementById("sign-out-btn").classList.toggle("hidden", !state.signedIn);
+
+      if (!state.signedIn) {
+        document.getElementById("mode-label").textContent = "Not Signed In";
+        return;
+      }
+
+      document.getElementById("mode-label").textContent = isTeacher
+        ? "Teacher Client — Analytics & Student Settings"
+        : `Student Client — ${student.name} (${student.cls} • QR ${student.qrCode})`;
+
+      // Keep student interface clean and focused; expose full controls & builder to teacher
+      document.getElementById("main-nav-tabs").classList.toggle("hidden", !isTeacher);
+      document.getElementById("student-support-bar").classList.toggle("hidden", !isTeacher);
+      document.getElementById("student-welcome-banner").classList.toggle("hidden", isTeacher);
+      document.getElementById("student-focused-view").classList.toggle("hidden", isTeacher);
+      document.getElementById("teacher-hub-view").classList.toggle("hidden", !isTeacher);
+
+      if (!isTeacher) {
+        switchTab("hub");
+        document.getElementById("student-class-tag").textContent =
+          `Class ${student.cls} • QR ${student.qrCode} • ${student.rit !== null ? `RIT ${student.rit}` : "No Test Data Yet"}`;
+        document.getElementById("student-greeting").textContent = `Hi ${student.name}, pick a reading choice!`;
+        const supportNotes = [
+          student.ealMode ? "EAL Visual & Home Language ON" : null,
+          student.dyslexiaMode ? "Dyslexia-Friendly Reading ON" : null
+        ].filter(Boolean).join(" • ");
+        document.getElementById("student-plan-summary").textContent =
+          `Customized for ${student.priorityStrand}${supportNotes ? ` (${supportNotes})` : ""}. Choose 1 of your 3 options below.`;
+      }
+    }
+
+    function renderHeader() {
+      const student = getCurrentStudent();
+      const displayMins = state.role === "student" ? student.minutesRead : state.minutes;
+      document.getElementById("stat-streak").textContent = `Streak: ${state.streak} days`;
+      document.getElementById("stat-minutes").textContent = `Reading Mins: ${displayMins}m`;
+      const acc = state.answeredCount === 0
+        ? "--"
+        : `${Math.round((state.correctCount / state.answeredCount) * 100)}%`;
+      document.getElementById("stat-mastery").textContent = `Quest Accuracy: ${acc}`;
+    }
+
+    function renderStudentChoices() {
+      const student = getCurrentStudent();
+      const grid = document.getElementById("student-choice-grid");
+      grid.innerHTML = "";
+      const choices = getStudentChoiceQuests(student);
+
+      choices.forEach(({ q, idx }, choiceNum) => {
+        const done = state.completedIds.includes(q.id);
+        const card = document.createElement("div");
+        card.className = "choice-card";
+        card.innerHTML = `
+          <div>
+            <span class="tag ${done ? "done" : ""}">${done ? "Completed" : `Choice ${choiceNum + 1} • ${q.strand.split(":")[0]}`}</span>
+            <h3 style="margin:6px 0 6px; font-size:1.05rem;">${escapeHtml(q.title)}</h3>
+            <p class="muted" style="margin:0; font-size:0.86rem;">${escapeHtml(q.focus)}</p>
+          </div>
+          <button type="button" class="btn" onclick="openQuest(${idx})">${done ? "Read Again" : "Start Reading"}</button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderDailyActivities() {
+      const daySelect = document.getElementById("daily-day-select");
+      if (daySelect) {
+        daySelect.value = String(state.dailyDayIndex);
+      }
+
+      const rotated = getRotatedDailyActivities();
+      const leadArea = rotated[0];
+      const completedToday = rotated.filter((_, i) =>
+        state.completedDailyKeys.includes(`day${state.dailyDayIndex}-slot${i}`)
+      ).length;
+
+      const banner = document.getElementById("daily-theme-banner");
+      if (banner) {
+        banner.innerHTML = `
+          <div>
+            <strong>Lead Focus Today:</strong> ${escapeHtml(leadArea.area)}
+            <span class="muted" style="font-size:0.84rem;"> • Rotates daily across 5 distinct reading areas</span>
+          </div>
+          <span class="tag ${completedToday === 5 ? "done" : ""}">${completedToday}/5 Daily Activities Done</span>
+        `;
+      }
+
+      const teacherBanner = document.getElementById("teacher-rotation-banner");
+      if (teacherBanner) {
+        teacherBanner.innerHTML = `
+          <div><strong>Daily 5-Area Rotation (Rotation ${Number(state.dailyDayIndex) + 1}):</strong> ${rotated.map((a, i) => `${i + 1}. ${escapeHtml(a.shortArea)}`).join(" • ")}</div>
+        `;
+      }
+
+      const grid = document.getElementById("daily-activities-grid");
+      if (!grid) return;
+      grid.innerHTML = "";
+
+      rotated.forEach((act, slotIdx) => {
+        const key = `day${state.dailyDayIndex}-slot${slotIdx}`;
+        const done = state.completedDailyKeys.includes(key);
+        const passageTitle = act.passageData ? act.passageData.title : act.title;
+        const card = document.createElement("div");
+        card.className = "activity-card";
+        card.innerHTML = `
+          <div>
+            <span class="tag ${done ? "done" : ""}">Activity ${slotIdx + 1} • ${escapeHtml(act.shortArea)}</span>
+            <h3 style="margin:6px 0 4px; font-size:0.98rem;">${escapeHtml(passageTitle)}</h3>
+            <p class="muted" style="margin:0; font-size:0.82rem;">${escapeHtml(act.desc)}</p>
+          </div>
+          <button type="button" class="btn secondary" style="width:100%;" onclick="startDailyActivity(${slotIdx})">${done ? "Read Again" : "Start Activity"}</button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderHub() {
+      renderRoleAndChrome();
+      renderDailyActivities();
+      renderStudentChoices();
+
+      const list = document.getElementById("quest-list");
+      list.innerHTML = "";
+
+      const visibleIndices = getVisibleQuestIndices();
+      visibleIndices.forEach((idx) => {
+        const q = state.quests[idx];
+        const done = state.completedIds.includes(q.id);
+        const div = document.createElement("div");
+        div.className = "quest-item";
+        div.innerHTML = `
+          <div>
+            <span class="tag ${done ? "done" : ""}">${done ? "Completed" : q.strand}</span>
+            <span class="tier-badge">${escapeHtml(q.bandLabel || "Grade 4")}</span>
+            <div style="font-weight:700; font-size:1rem;">${escapeHtml(q.title)}</div>
+            <div class="muted" style="font-size:0.84rem;">${escapeHtml(q.focus)} (${q.questions.length} ${q.questions.length === 1 ? "question" : "questions"})</div>
+          </div>
+          <button class="btn" onclick="openQuest(${idx})">${done ? "Replay" : "Start"}</button>
+        `;
+        list.appendChild(div);
+      });
+
+      const bars = document.getElementById("skill-bars");
+      bars.innerHTML = "";
+      Object.entries(state.strandStats).forEach(([strand, stat]) => {
+        const pct = stat.total === 0 ? 0 : Math.round((stat.right / stat.total) * 100);
+        const row = document.createElement("div");
+        row.className = "skill-row";
+        row.innerHTML = `
+          <div class="skill-header">
+            <span>${escapeHtml(strand)}</span>
+            <span>${pct}% (${stat.right}/${stat.total})</span>
+          </div>
+          <div class="bar-bg">
+            <div class="bar-fill ${pct >= 75 ? "green" : ""}" style="width:${pct}%"></div>
+          </div>
+        `;
+        bars.appendChild(row);
+      });
+    }
+
+    function renderTeacherAnalytics() {
+      const filtered = state.roster.filter(
+        (s) => state.teacherClassFilter === "all" || s.cls === state.teacherClassFilter
+      );
+      const totalStudents = filtered.length;
+      const scored = filtered.filter((s) => typeof s.rit === "number");
+      const avgRit = scored.length
+        ? Math.round(scored.reduce((acc, s) => acc + s.rit, 0) / scored.length)
+        : 0;
+      const ealCount = filtered.filter((s) => s.ealMode).length;
+      const dysCount = filtered.filter((s) => s.dyslexiaMode).length;
+      const noDataCount = filtered.filter((s) => s.rit === null).length;
+
+      const kpiGrid = document.getElementById("teacher-analytics-kpis");
+      if (!kpiGrid) return;
+      kpiGrid.innerHTML = `
+        <div class="kpi-box">
+          <div class="muted" style="font-size:0.78rem; font-weight:700;">STUDENTS IN VIEW</div>
+          <div class="kpi-value">${totalStudents}</div>
+          <div class="muted" style="font-size:0.78rem;">${noDataCount} awaiting MAP test</div>
+        </div>
+        <div class="kpi-box">
+          <div class="muted" style="font-size:0.78rem; font-weight:700;">MEAN READING RIT</div>
+          <div class="kpi-value">${avgRit || "--"}</div>
+          <div class="muted" style="font-size:0.78rem;">Across ${scored.length} scored students</div>
+        </div>
+        <div class="kpi-box">
+          <div class="muted" style="font-size:0.78rem; font-weight:700;">EAL SUPPORT ACTIVE</div>
+          <div class="kpi-value">${ealCount}</div>
+          <div class="muted" style="font-size:0.78rem;">Visual &amp; home-language cues</div>
+        </div>
+        <div class="kpi-box">
+          <div class="muted" style="font-size:0.78rem; font-weight:700;">DYSLEXIA MODE ACTIVE</div>
+          <div class="kpi-value">${dysCount}</div>
+          <div class="muted" style="font-size:0.78rem;">Spacing &amp; TTS pacing</div>
+        </div>
+      `;
+
+      const bandCounts = {
+        "eal-foundation": filtered.filter((s) => s.band === "eal-foundation").length,
+        "core-g4": filtered.filter((s) => s.band === "core-g4").length,
+        "stretch-g4": filtered.filter((s) => s.band === "stretch-g4").length
+      };
+      const breakdownEl = document.getElementById("teacher-band-breakdown");
+      if (breakdownEl) {
+        breakdownEl.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:0.84rem;">
+            <span class="tag">Foundation / EAL (BR–185): ${bandCounts["eal-foundation"]}</span>
+            <span class="tag">Developing G4 (186–205): ${bandCounts["core-g4"]}</span>
+            <span class="tag">Stretch G4 (206–221+): ${bandCounts["stretch-g4"]}</span>
+          </div>
+        `;
+      }
+
+      renderClassTrendGraph(filtered);
+    }
+
+    function buildLineGraphSvg({ points, labels, lineColor = "#3b5bdb", fillColor = "rgba(59, 91, 219, 0.14)", unit = "%", minVal = 0, maxVal = 100 }) {
+      const width = 520;
+      const height = 165;
+      const padLeft = 38;
+      const padRight = 18;
+      const padTop = 16;
+      const padBottom = 28;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+      const span = Math.max(1, maxVal - minVal);
+
+      const coords = points.map((val, i) => {
+        const x = padLeft + (points.length === 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);
+        const clamped = Math.max(minVal, Math.min(maxVal, val));
+        const y = padTop + plotH - ((clamped - minVal) / span) * plotH;
+        return { x, y, val, label: labels[i] || `P${i + 1}` };
+      });
+
+      const polylinePoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+      const areaPoints = coords.length
+        ? `${coords[0].x.toFixed(1)},${(padTop + plotH).toFixed(1)} ` +
+          coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ") +
+          ` ${coords[coords.length - 1].x.toFixed(1)},${(padTop + plotH).toFixed(1)}`
+        : "";
+
+      const gridLines = [0, 0.5, 1].map((ratio) => {
+        const y = padTop + plotH - ratio * plotH;
+        const tickVal = Math.round(minVal + ratio * span);
+        return `
+          <line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3 3" />
+          <text x="${padLeft - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#5b667a">${tickVal}${unit}</text>
+        `;
+      }).join("");
+
+      const dotsAndLabels = coords.map((c) => `
+        <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="${lineColor}" />
+        <text x="${c.x.toFixed(1)}" y="${(c.y - 8).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#182032">${c.val}${unit}</text>
+        <text x="${c.x.toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="10" fill="#5b667a">${escapeHtml(c.label)}</text>
+      `).join("");
+
+      return `
+        <svg class="trend-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Progress over time chart">
+          ${gridLines}
+          ${areaPoints ? `<polygon points="${areaPoints}" fill="${fillColor}" />` : ""}
+          ${polylinePoints ? `<polyline points="${polylinePoints}" fill="none" stroke="${lineColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ""}
+          ${dotsAndLabels}
+        </svg>
+      `;
+    }
+
+    function renderClassTrendGraph(filteredStudents) {
+      const container = document.getElementById("class-trend-graph-card");
+      if (!container) return;
+
+      const list = filteredStudents.length > 0 ? filteredStudents : state.roster;
+      const weeks = ["Wk 1", "Wk 2", "Wk 3", "Wk 4", "Now"];
+      const avgAccuracySeries = weeks.map((_, wIdx) => {
+        const sum = list.reduce((acc, s) => {
+          const hist = s.progress && Array.isArray(s.progress.weeklyHistory) ? s.progress.weeklyHistory : null;
+          const val = hist && hist[wIdx] ? hist[wIdx].accuracy : 65;
+          return acc + val;
+        }, 0);
+        return Math.round(sum / list.length);
+      });
+
+      const avgMinutesSeries = weeks.map((_, wIdx) => {
+        const sum = list.reduce((acc, s) => {
+          const hist = s.progress && Array.isArray(s.progress.weeklyHistory) ? s.progress.weeklyHistory : null;
+          const val = hist && hist[wIdx] ? hist[wIdx].minutes : s.minutesRead;
+          return acc + val;
+        }, 0);
+        return Math.round(sum / list.length);
+      });
+
+      const accDelta = avgAccuracySeries[avgAccuracySeries.length - 1] - avgAccuracySeries[0];
+      const minDelta = avgMinutesSeries[avgMinutesSeries.length - 1] - avgMinutesSeries[0];
+
+      container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center;">
+          <div>
+            <strong>Class Progress Over Time</strong>
+            <div class="muted" style="font-size:0.82rem;">Weekly average quest accuracy &amp; reading stamina across ${list.length} students</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="tag">Accuracy ${accDelta >= 0 ? "+" : ""}${accDelta}%</span>
+            <span class="tag">Reading Time ${minDelta >= 0 ? "+" : ""}${minDelta}m</span>
+          </div>
+        </div>
+        <div class="analysis-columns" style="margin-top:10px;">
+          <div class="analysis-box">
+            <div style="font-size:0.82rem; font-weight:700; margin-bottom:4px;">Average Quest Accuracy (%)</div>
+            ${buildLineGraphSvg({
+              points: avgAccuracySeries,
+              labels: weeks,
+              lineColor: "#3b5bdb",
+              fillColor: "rgba(59, 91, 219, 0.14)",
+              unit: "%",
+              minVal: 20,
+              maxVal: 100
+            })}
+          </div>
+          <div class="analysis-box">
+            <div style="font-size:0.82rem; font-weight:700; margin-bottom:4px;">Average Reading Minutes</div>
+            ${buildLineGraphSvg({
+              points: avgMinutesSeries,
+              labels: weeks,
+              lineColor: "#0ca678",
+              fillColor: "rgba(12, 166, 120, 0.14)",
+              unit: "m",
+              minVal: 0,
+              maxVal: Math.max(40, ...avgMinutesSeries) + 10
+            })}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTeacherRoster() {
+      renderTeacherAnalytics();
+      renderIndividualStudentAnalysis();
+      const sel = document.getElementById("stu-select");
+      const prevSelected = sel.value || state.currentStudentId;
+      sel.innerHTML = "";
+      state.roster.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `${s.name} (${s.cls} • ${s.qrCode})`;
+        sel.appendChild(opt);
+      });
+      sel.value = prevSelected;
+      loadTeacherStudentForm(sel.value);
+
+      const filtered = state.roster.filter(
+        (s) => state.teacherClassFilter === "all" || s.cls === state.teacherClassFilter
+      );
+
+      const tbody = document.getElementById("roster-tbody");
+      tbody.innerHTML = "";
+      const bandShort = {
+        "eal-foundation": "Foundation / EAL",
+        "core-g4": "Developing G4",
+        "stretch-g4": "Stretch G4"
+      };
+
+      filtered.forEach((s) => {
+        const supports = [
+          s.ealMode ? `EAL (${s.l1.toUpperCase()})` : null,
+          s.dyslexiaMode ? "Dyslexia" : null,
+          s.note ? s.note : null
+        ].filter(Boolean).join(" • ") || "Standard";
+
+        const ritDisplay = s.rit !== null
+          ? `${s.rit}${s.pct !== null ? ` (${s.pct}th)` : ""}`
+          : "No data";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td>${escapeHtml(s.cls)}</td>
+          <td>${escapeHtml(ritDisplay)}</td>
+          <td><span class="tag">${escapeHtml(bandShort[s.band] || s.band)}</span></td>
+          <td>${escapeHtml(s.priorityStrand.split(":")[0])}</td>
+          <td>${escapeHtml(supports)}</td>
+          <td>${s.completedCount} quests • ${s.minutesRead}m</td>
+          <td>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button type="button" class="btn secondary" style="padding:5px 8px; font-size:0.76rem;" onclick="inspectStudentAnalysis('${escapeHtml(s.id)}')">Analyze</button>
+              <button type="button" class="btn secondary" style="padding:5px 8px; font-size:0.76rem;" onclick="loginWithQr('${escapeHtml(s.qrCode)}')">${escapeHtml(s.qrCode)}</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const qrGrid = document.getElementById("qr-cards-grid");
+      qrGrid.innerHTML = "";
+      filtered.slice(0, 12).forEach((s) => {
+        const card = document.createElement("div");
+        card.className = "qr-card";
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>${escapeHtml(s.name)}</strong>
+            <span class="tag" style="margin:0;">${escapeHtml(s.cls)}</span>
+          </div>
+          <div class="qr-box" aria-hidden="true">
+            <svg width="76" height="76" viewBox="0 0 10 10">
+              <rect x="0" y="0" width="3" height="3" fill="#182032"/>
+              <rect x="1" y="1" width="1" height="1" fill="#fff"/>
+              <rect x="7" y="0" width="3" height="3" fill="#182032"/>
+              <rect x="8" y="1" width="1" height="1" fill="#fff"/>
+              <rect x="0" y="7" width="3" height="3" fill="#182032"/>
+              <rect x="1" y="8" width="1" height="1" fill="#fff"/>
+              <rect x="4" y="1" width="2" height="1" fill="#182032"/>
+              <rect x="4" y="4" width="2" height="2" fill="#182032"/>
+              <rect x="7" y="5" width="2" height="1" fill="#182032"/>
+              <rect x="5" y="7" width="1" height="2" fill="#182032"/>
+              <rect x="7" y="8" width="3" height="2" fill="#182032"/>
+            </svg>
+          </div>
+          <div style="text-align:center; font-size:0.8rem; font-weight:700;">${escapeHtml(s.qrCode)}</div>
+          <div class="muted" style="text-align:center; font-size:0.78rem;">${escapeHtml(bandShort[s.band])}</div>
+          <button type="button" class="btn secondary" style="width:100%; font-size:0.8rem;" onclick="loginWithQr('${escapeHtml(s.qrCode)}')">Test Student Login</button>
+        `;
+        qrGrid.appendChild(card);
+      });
+    }
+
+    function loadTeacherStudentForm(studentId) {
+      const s = state.roster.find((st) => st.id === studentId);
+      if (!s) return;
+      document.getElementById("stu-band-select").value = s.band;
+      document.getElementById("stu-focus-select").value = s.priorityStrand;
+      document.getElementById("stu-l1-select").value = s.l1;
+      document.getElementById("stu-eal-toggle").classList.toggle("active", s.ealMode);
+      document.getElementById("stu-dys-toggle").classList.toggle("active", s.dyslexiaMode);
+    }
+
+    function inspectStudentAnalysis(studentId) {
+      const sel = document.getElementById("analysis-student-select");
+      if (sel) sel.value = studentId;
+      renderIndividualStudentAnalysis(studentId);
+      const card = document.getElementById("individual-student-analysis");
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function renderIndividualStudentAnalysis(forcedId) {
+      const sel = document.getElementById("analysis-student-select");
+      const titleEl = document.getElementById("analysis-student-title");
+      const subEl = document.getElementById("analysis-student-subtitle");
+      const bodyEl = document.getElementById("analysis-student-body");
+      if (!sel || !titleEl || !subEl || !bodyEl) return;
+
+      const filtered = state.roster.filter(
+        (s) => state.teacherClassFilter === "all" || s.cls === state.teacherClassFilter
+      );
+      const list = filtered.length > 0 ? filtered : state.roster;
+      const chosenId = forcedId || sel.value || state.currentStudentId;
+      const student = state.roster.find((s) => s.id === chosenId) || list[0];
+
+      sel.innerHTML = "";
+      list.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `${s.name} (${s.cls} • ${s.rit !== null ? `RIT ${s.rit}` : "No RIT"})`;
+        sel.appendChild(opt);
+      });
+      sel.value = student.id;
+
+      const prog = student.progress || {
+        strandAccuracy: {
+          "Literary Text: Inference & Theme": { right: 2, total: 4 },
+          "Informational Text: Structure & Evidence": { right: 2, total: 4 },
+          "Vocabulary: Context & Nuance": { right: 2, total: 4 }
+        },
+        recentQuestScores: [60, 68, 75],
+        wordLookups: 4,
+        distractorTrapRate: 30,
+        rapidGuessFlag: false,
+        lastActiveLabel: "2 days ago"
+      };
+
+      const strandEntries = Object.entries(prog.strandAccuracy).map(([strand, st]) => {
+        const pct = st.total > 0 ? Math.round((st.right / st.total) * 100) : 0;
+        return { strand, right: st.right, total: st.total, pct };
+      });
+      const weakest = [...strandEntries].sort((a, b) => a.pct - b.pct)[0];
+      const strongest = [...strandEntries].sort((a, b) => b.pct - a.pct)[0];
+
+      const s0 = prog.recentQuestScores[0] ?? 50;
+      const sLast = prog.recentQuestScores[prog.recentQuestScores.length - 1] ?? 50;
+      const delta = sLast - s0;
+      const trendText = delta >= 8
+        ? `Trending up (+${delta} pts over last 3 quests)`
+        : delta <= -8
+          ? `Dipping (${delta} pts over last 3 quests — check pacing & traps)`
+          : `Steady (${delta >= 0 ? "+" : ""}${delta} pts over last 3 quests)`;
+
+      titleEl.textContent = `${student.name} — Progress & Diagnostic Profile`;
+      subEl.textContent = `Class ${student.cls} • QR ${student.qrCode} • MAP ${student.rit !== null ? `RIT ${student.rit} (${student.lexile})` : "No Test Data Yet"} • Last Active: ${prog.lastActiveLabel}`;
+
+      const recommendations = [];
+      if (student.rit === null) {
+        recommendations.push("No baseline MAP RIT yet: start with Foundation/EAL short passages plus Read Aloud to observe reading stamina and comprehension before assigning stretch texts.");
+      }
+      if (prog.rapidGuessFlag) {
+        recommendations.push("Rapid-guessing flag on MAP/quests: pair quests with a 10-word summary check or require word-checker lookup before submitting an answer.");
+      }
+      if (weakest.pct < 65) {
+        recommendations.push(`Focus on ${weakest.strand.split(":")[0]} (${weakest.pct}% accuracy): model eliminating choices that sound true in real life but lack text proof.`);
+      }
+      if (prog.wordLookups >= 8 && student.ealMode) {
+        recommendations.push(`High dictionary use (${prog.wordLookups} lookups): pre-teach 2–3 key words with Cantonese/Mandarin/L1 glosses and visual flow cues before independent questions.`);
+      }
+      if (recommendations.length === 0) {
+        recommendations.push(`Strongest in ${strongest.strand.split(":")[0]} (${strongest.pct}%): gradually introduce stretch-band passages to push RIT growth without rushing.`);
+      }
+
+      const barsHtml = strandEntries.map((item) => `
+        <div class="skill-row" style="margin-bottom:10px;">
+          <div class="skill-header">
+            <span>${escapeHtml(item.strand)}</span>
+            <span>${item.pct}% (${item.right}/${item.total})</span>
+          </div>
+          <div class="bar-bg">
+            <div class="bar-fill ${item.pct >= 75 ? "green" : ""}" style="width:${item.pct}%"></div>
+          </div>
+        </div>
+      `).join("");
+
+      const history = Array.isArray(prog.weeklyHistory) && prog.weeklyHistory.length > 0
+        ? prog.weeklyHistory
+        : [
+            { label: "Q1", accuracy: s0, minutes: Math.max(10, student.minutesRead - 15) },
+            { label: "Q2", accuracy: prog.recentQuestScores[1] ?? s0, minutes: Math.max(15, student.minutesRead - 8) },
+            { label: "Now", accuracy: sLast, minutes: student.minutesRead }
+          ];
+
+      const studentGraphSvg = buildLineGraphSvg({
+        points: history.map((h) => h.accuracy),
+        labels: history.map((h) => h.label),
+        lineColor: "#3b5bdb",
+        fillColor: "rgba(59, 91, 219, 0.14)",
+        unit: "%",
+        minVal: 20,
+        maxVal: 100
+      });
+
+      bodyEl.innerHTML = `
+        <div class="analysis-columns">
+          <div class="analysis-box">
+            <div style="font-weight:700; margin-bottom:8px;">Strand Mastery &amp; Progress Graph</div>
+            ${barsHtml}
+            <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+              <div class="muted" style="font-size:0.8rem; font-weight:700; margin-bottom:4px;">Accuracy Over Time (${escapeHtml(trendText)})</div>
+              ${studentGraphSvg}
+            </div>
+          </div>
+          <div class="analysis-box">
+            <div style="font-weight:700; margin-bottom:8px;">Behaviors &amp; Next Teaching Move</div>
+            <div style="font-size:0.85rem; margin-bottom:8px;">
+              <div><strong>Strongest Area:</strong> ${escapeHtml(strongest.strand.split(":")[0])} (${strongest.pct}%)</div>
+              <div><strong>Lowest Area:</strong> ${escapeHtml(weakest.strand.split(":")[0])} (${weakest.pct}%)</div>
+              <div><strong>Distractor Trap Rate:</strong> ${prog.distractorTrapRate}% of misses</div>
+              <div><strong>Word Checker Lookups:</strong> ${prog.wordLookups} words checked</div>
+            </div>
+            <ul style="padding-left:16px; margin:6px 0 0; font-size:0.84rem;">
+              ${recommendations.map((r) => `<li style="margin-bottom:5px;">${escapeHtml(r)}</li>`).join("")}
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function populateSignInGateway() {
+      const sel = document.getElementById("gateway-student-select");
+      if (!sel) return;
+      sel.innerHTML = "";
+      state.roster.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `${s.name} (${s.cls} • ${s.qrCode})`;
+        sel.appendChild(opt);
+      });
+      sel.value = state.currentStudentId;
+    }
+
+    function signInAsStudent(student) {
+      if (!student) return;
+      state.signedIn = true;
+      state.role = "student";
+      syncStudentToState(student);
+      document.getElementById("gateway-student-error").textContent = "";
+      renderHeader();
+      renderHub();
+      renderLab();
+    }
+
+    function signInAsTeacher(passcode) {
+      const errEl = document.getElementById("gateway-teacher-error");
+      if (String(passcode || "").trim() !== TEACHER_PASSCODE) {
+        errEl.textContent = "Incorrect passcode. Use 4W4E for this prototype.";
+        return;
+      }
+      errEl.textContent = "";
+      state.signedIn = true;
+      state.role = "teacher";
+      renderHeader();
+      renderHub();
+      renderTeacherRoster();
+      switchTab("teacher");
+    }
+
+    function loginWithQr(code) {
+      const clean = String(code || "").trim().toUpperCase();
+      const found = state.roster.find((s) => s.qrCode.toUpperCase() === clean);
+      const fb = document.getElementById("qr-modal-feedback");
+      if (!found) {
+        fb.textContent = `No student found for QR code "${clean}". Try RQ-4W-01 or RQ-4E-01.`;
+        return;
+      }
+      fb.textContent = "";
+      closeQrModal();
+      signInAsStudent(found);
+    }
+
+    function renderHeader() {
+      const student = getCurrentStudent();
+      const displayMins = state.role === "student" ? student.minutesRead : state.minutes;
+      document.getElementById("stat-streak").textContent = `Streak: ${state.streak} days`;
+      document.getElementById("stat-minutes").textContent = `Reading Mins: ${displayMins}m`;
+      const acc = state.answeredCount === 0
+        ? "--"
+        : `${Math.round((state.correctCount / state.answeredCount) * 100)}%`;
+      document.getElementById("stat-mastery").textContent = `Quest Accuracy: ${acc}`;
+    }
+
+    function renderStudentChoices() {
+      const student = getCurrentStudent();
+      const grid = document.getElementById("student-choice-grid");
+      grid.innerHTML = "";
+      const choices = getStudentChoiceQuests(student);
+
+      choices.forEach(({ q, idx }, choiceNum) => {
+        const done = state.completedIds.includes(q.id);
+        const card = document.createElement("div");
+        card.className = "choice-card";
+        card.innerHTML = `
+          <div>
+            <span class="tag ${done ? "done" : ""}">${done ? "Completed" : `Choice ${choiceNum + 1} • ${q.strand.split(":")[0]}`}</span>
+            <h3 style="margin:6px 0 6px; font-size:1.05rem;">${escapeHtml(q.title)}</h3>
+            <p class="muted" style="margin:0; font-size:0.86rem;">${escapeHtml(q.focus)}</p>
+          </div>
+          <button type="button" class="btn" onclick="openQuest(${idx})">${done ? "Read Again" : "Start Reading"}</button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderHub() {
+      renderRoleAndChrome();
+      renderDailyActivities();
+      renderStudentChoices();
+
+      const list = document.getElementById("quest-list");
+      list.innerHTML = "";
+
+      const visibleIndices = getVisibleQuestIndices();
+      visibleIndices.forEach((idx) => {
+        const q = state.quests[idx];
+        const done = state.completedIds.includes(q.id);
+        const div = document.createElement("div");
+        div.className = "quest-item";
+        div.innerHTML = `
+          <div>
+            <span class="tag ${done ? "done" : ""}">${done ? "Completed" : q.strand}</span>
+            <span class="tier-badge">${escapeHtml(q.bandLabel || "Grade 4")}</span>
+            <div style="font-weight:700; font-size:1rem;">${escapeHtml(q.title)}</div>
+            <div class="muted" style="font-size:0.84rem;">${escapeHtml(q.focus)} (${q.questions.length} ${q.questions.length === 1 ? "question" : "questions"})</div>
+          </div>
+          <button class="btn" onclick="openQuest(${idx})">${done ? "Replay" : "Start"}</button>
+        `;
+        list.appendChild(div);
+      });
+
+      const bars = document.getElementById("skill-bars");
+      bars.innerHTML = "";
+      Object.entries(state.strandStats).forEach(([strand, stat]) => {
+        const pct = stat.total === 0 ? 0 : Math.round((stat.right / stat.total) * 100);
+        const row = document.createElement("div");
+        row.className = "skill-row";
+        row.innerHTML = `
+          <div class="skill-header">
+            <span>${escapeHtml(strand)}</span>
+            <span>${pct}% (${stat.right}/${stat.total})</span>
+          </div>
+          <div class="bar-bg">
+            <div class="bar-fill ${pct >= 75 ? "green" : ""}" style="width:${pct}%"></div>
+          </div>
+        `;
+        bars.appendChild(row);
+      });
+    }
+
+    function openQrModal() {
+      const list = document.getElementById("qr-quick-list");
+      list.innerHTML = "";
+      state.roster.slice(0, 10).forEach((s) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.style.marginBottom = "0";
+        btn.textContent = `${s.qrCode} — ${s.name} (${s.cls}, ${s.rit !== null ? `RIT ${s.rit}` : "No test data"})`;
+        btn.addEventListener("click", () => loginWithQr(s.qrCode));
+        list.appendChild(btn);
+      });
+      document.getElementById("qr-modal-feedback").textContent = "";
+      document.getElementById("qr-token-input").value = "";
+      document.getElementById("qr-modal").classList.remove("hidden");
+    }
+
+    function closeQrModal() {
+      document.getElementById("qr-modal").classList.add("hidden");
+    }
+
+    function openQuest(questIdx) {
+      state.activeQuestIndex = questIdx;
+      state.activeQIndex = 0;
+      state.answeredCurrentQ = false;
+      switchTab("lab");
+      renderLab();
+    }
+
+    function renderLab() {
+      const visibleIndices = getVisibleQuestIndices();
+      if (!visibleIndices.includes(state.activeQuestIndex)) {
+        state.activeQuestIndex = visibleIndices[0];
+        state.activeQIndex = 0;
+      }
+
+      const quest = state.quests[state.activeQuestIndex];
+      const q = quest.questions[state.activeQIndex];
+
+      document.getElementById("lab-strand").textContent = quest.strand;
+      document.getElementById("lab-title").textContent = quest.title;
+      document.getElementById("lab-focus").textContent = `${quest.focus} • ${quest.bandLabel || "Grade 4"}`;
+      document.getElementById("lab-passage").textContent = quest.passage;
+      document.getElementById("lab-strategy").textContent = quest.strategy;
+
+      const ealBox = document.getElementById("lab-eal-box");
+      if (state.ealMode) {
+        const fallbackEal = {
+          visual: "[Read key idea -> Match evidence -> Check answer]",
+          translations: {
+            yue: "先找出段落中的關鍵詞與核心意思，再對照選項。",
+            zh: "先找出段落中的关键词与核心意思，再对照选项。",
+            tl: "Hanapin ang pangunahing ideya at katibayan bago pumili ng sagot.",
+            ur: "جواب منتخب کرنے سے پہلے متن کا اہم خیال اور ثبوت تلاش کریں۔"
+          },
+          keyWords: []
+        };
+        const ealData = quest.eal || fallbackEal;
+        const l1Text = ealData.translations[state.ealLang] || ealData.translations.yue;
+        const chipsHtml = (ealData.keyWords || [])
+          .map((w) => `<span class="word-chip"><strong>${escapeHtml(w.en)}</strong><span>${escapeHtml(w.gloss)}</span></span>`)
+          .join("");
+        ealBox.innerHTML = `
+          <div><strong>Visual Flow:</strong> ${escapeHtml(ealData.visual)}</div>
+          <div style="margin-top:6px;"><strong>Home Language Anchor:</strong> ${escapeHtml(l1Text)}</div>
+          ${chipsHtml ? `<div style="margin-top:6px;">${chipsHtml}</div>` : ""}
+        `;
+        ealBox.classList.remove("hidden");
+      } else {
+        ealBox.classList.add("hidden");
+      }
+
+      document.getElementById("q-counter").textContent = `Question ${state.activeQIndex + 1} of ${quest.questions.length}`;
+      document.getElementById("q-prompt").textContent = q.prompt;
+
+      const checkerPanel = document.getElementById("word-checker-panel");
+      if (checkerPanel && !checkerPanel.classList.contains("hidden")) {
+        renderWordChecker();
+      }
+
+      const optionsDiv = document.getElementById("q-options");
+      optionsDiv.innerHTML = "";
+      const fb = document.getElementById("q-feedback");
+      fb.className = "hidden";
+      fb.innerHTML = "";
+      document.getElementById("next-q-btn").classList.add("hidden");
+      state.answeredCurrentQ = false;
+
+      q.options.forEach((optText, optIdx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = optText;
+        btn.addEventListener("click", () => handleAnswer(optIdx));
+        optionsDiv.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(selectedIdx) {
+      if (state.answeredCurrentQ) return;
+
+      const quest = state.quests[state.activeQuestIndex];
+      const q = quest.questions[state.activeQIndex];
+      const isCorrect = selectedIdx === q.correctIndex;
+
+      state.answeredCount += 1;
+      if (isCorrect) state.correctCount += 1;
+
+      if (!state.strandStats[quest.strand]) {
+        state.strandStats[quest.strand] = { right: 0, total: 0 };
+      }
+      state.strandStats[quest.strand].total += 1;
+      if (isCorrect) state.strandStats[quest.strand].right += 1;
+
+      const buttons = document.querySelectorAll("#q-options .option-btn");
+      const fb = document.getElementById("q-feedback");
+      fb.className = `feedback-box ${isCorrect ? "good" : "learn"}`;
+      fb.innerHTML = buildAttemptFeedback(quest, q, selectedIdx, isCorrect);
+
+      if (!isCorrect) {
+        // Keep other options active so the student can try again as many times as needed
+        const wrongBtn = buttons[selectedIdx];
+        if (wrongBtn) {
+          wrongBtn.disabled = true;
+          wrongBtn.classList.add("incorrect");
+        }
+        renderHeader();
+        return;
+      }
+
+      state.answeredCurrentQ = true;
+      buttons.forEach((b, idx) => {
+        b.disabled = true;
+        if (idx === q.correctIndex) b.classList.add("correct");
+      });
+
+      // Keep the student inside the current question/activity until they click the action button
+      const nextBtn = document.getElementById("next-q-btn");
+      if (state.activeQIndex + 1 < quest.questions.length) {
+        nextBtn.textContent = "Next Question";
+        nextBtn.classList.remove("hidden");
+        nextBtn.onclick = () => {
+          state.activeQIndex += 1;
+          renderLab();
+        };
+      } else {
+        if (!state.completedIds.includes(quest.id)) {
+          state.completedIds.push(quest.id);
+          state.minutes += 5;
+          const student = getCurrentStudent();
+          student.completedCount += 1;
+          student.minutesRead += 5;
+        }
+        nextBtn.textContent = state.role === "student" ? "Back to My Choices" : "Back to Quest Hub";
+        nextBtn.classList.remove("hidden");
+        nextBtn.onclick = () => {
+          renderHeader();
+          renderHub();
+          renderTeacherRoster();
+          switchTab("hub");
+        };
+      }
+
+      renderHeader();
+    }
+
+    function renderLogs() {
+      const container = document.getElementById("reading-logs");
+      container.innerHTML = "";
+      state.logs.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "log-card";
+        div.innerHTML = `
+          <div style="display:flex; justify-content:space-between; gap:8px;">
+            <strong>${escapeHtml(item.book)}</strong>
+            <span class="tag">${item.mins} min</span>
+          </div>
+          <p style="margin:6px 0 0; font-size:0.9rem;">${escapeHtml(item.hook)}</p>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById("open-signin-screen-btn").addEventListener("click", () => {
+      state.signedIn = false;
+      populateSignInGateway();
+      renderRoleAndChrome();
+    });
+
+    function launchQuickPreview() {
+      const sampleStudent = getCurrentStudent();
+      signInAsStudent(sampleStudent);
+    }
+
+    document.getElementById("header-preview-btn").addEventListener("click", launchQuickPreview);
+    document.getElementById("gateway-preview-btn").addEventListener("click", launchQuickPreview);
+
+    document.getElementById("sign-out-btn").addEventListener("click", () => {
+      state.signedIn = false;
+      populateSignInGateway();
+      renderRoleAndChrome();
+    });
+
+    document.getElementById("gateway-qr-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const code = document.getElementById("gateway-qr-input").value.trim().toUpperCase();
+      const found = state.roster.find((s) => s.qrCode.toUpperCase() === code);
+      if (!found) {
+        document.getElementById("gateway-student-error").textContent =
+          `QR code "${code}" not found. Try RQ-4W-01 or RQ-4E-01.`;
+        return;
+      }
+      signInAsStudent(found);
+    });
+
+    document.getElementById("gateway-student-go-btn").addEventListener("click", () => {
+      const id = document.getElementById("gateway-student-select").value;
+      const found = state.roster.find((s) => s.id === id);
+      signInAsStudent(found);
+    });
+
+    document.getElementById("teacher-signin-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      signInAsTeacher(document.getElementById("teacher-pin-input").value);
+    });
+
+    document.getElementById("open-qr-login-btn").addEventListener("click", openQrModal);
+    document.getElementById("hub-qr-btn").addEventListener("click", openQrModal);
+    document.getElementById("hub-log-btn").addEventListener("click", () => {
+      switchTab("log");
+      renderLogs();
+    });
+    document.getElementById("daily-day-select").addEventListener("change", (e) => {
+      state.dailyDayIndex = parseInt(e.target.value, 10) || 0;
+      renderDailyActivities();
+    });
+    document.getElementById("close-qr-modal-btn").addEventListener("click", closeQrModal);
+    document.getElementById("qr-modal").addEventListener("click", (e) => {
+      if (e.target.id === "qr-modal") closeQrModal();
+    });
+
+    document.getElementById("qr-token-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      loginWithQr(document.getElementById("qr-token-input").value);
+    });
+
+    document.getElementById("teacher-class-filter").addEventListener("change", (e) => {
+      state.teacherClassFilter = e.target.value;
+      renderTeacherRoster();
+    });
+
+    document.getElementById("analysis-student-select").addEventListener("change", (e) => {
+      renderIndividualStudentAnalysis(e.target.value);
+    });
+
+    document.getElementById("stu-select").addEventListener("change", (e) => {
+      loadTeacherStudentForm(e.target.value);
+    });
+
+    document.getElementById("stu-eal-toggle").addEventListener("click", (e) => {
+      e.currentTarget.classList.toggle("active");
+    });
+
+    document.getElementById("stu-dys-toggle").addEventListener("click", (e) => {
+      e.currentTarget.classList.toggle("active");
+    });
+
+    document.getElementById("assign-student-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("stu-select").value;
+      const student = state.roster.find((s) => s.id === id);
+      if (!student) return;
+      student.band = document.getElementById("stu-band-select").value;
+      student.priorityStrand = document.getElementById("stu-focus-select").value;
+      student.l1 = document.getElementById("stu-l1-select").value;
+      student.ealMode = document.getElementById("stu-eal-toggle").classList.contains("active");
+      student.dyslexiaMode = document.getElementById("stu-dys-toggle").classList.contains("active");
+
+      if (state.currentStudentId === student.id) {
+        syncStudentToState(student);
+      }
+      renderHeader();
+      renderHub();
+      renderTeacherRoster();
+      renderLab();
+    });
+
+    document.getElementById("print-qr-btn").addEventListener("click", () => {
+      window.print();
+    });
+    document.getElementById("toggle-dict-btn").addEventListener("click", () => {
+      const panel = document.getElementById("word-checker-panel");
+      const willShow = panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !willShow);
+      if (willShow) {
+        renderWordChecker();
+      }
+    });
+
+    document.getElementById("dict-lookup-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      lookupDictionaryWord(document.getElementById("dict-word-input").value);
+    });
+
+    document.getElementById("speak-dict-btn").addEventListener("click", () => {
+      try {
+        if (!("speechSynthesis" in window) || !lastSpokenDefinition) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(lastSpokenDefinition);
+        utter.rate = 0.88;
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        // Ignore speech synthesis errors in restricted environments
+      }
+    });
+
+    document.getElementById("listen-btn").addEventListener("click", () => {
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const quest = state.quests[state.activeQuestIndex];
+        const q = quest.questions[state.activeQIndex];
+        const utter = new SpeechSynthesisUtterance(`${quest.passage} Question: ${q.prompt}`);
+        utter.rate = state.dyslexiaMode || state.ealMode ? 0.85 : 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        // Ignore speech synthesis errors in restricted environments
+      }
+    });
+
+    document.getElementById("next-quest-btn").addEventListener("click", () => {
+      const visible = getVisibleQuestIndices();
+      const pos = visible.indexOf(state.activeQuestIndex);
+      const nextPos = (pos + 1) % visible.length;
+      state.activeQuestIndex = visible[nextPos];
+      state.activeQIndex = 0;
+      renderLab();
+    });
+
+    document.getElementById("log-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const book = document.getElementById("book-title").value.trim();
+      const mins = parseInt(document.getElementById("book-mins").value, 10) || 10;
+      const hook = document.getElementById("book-hook").value.trim();
+      if (!book || !hook) return;
+
+      state.logs.unshift({ book, mins, hook });
+      state.minutes += mins;
+      const student = getCurrentStudent();
+      student.minutesRead += mins;
+      e.target.reset();
+      document.getElementById("book-mins").value = 15;
+      renderHeader();
+      renderLogs();
+      renderHub();
+      renderTeacherRoster();
+    });
+
+    document.getElementById("custom-quest-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("cq-title").value.trim();
+      const strand = document.getElementById("cq-strand").value;
+      const band = document.getElementById("cq-band").value;
+      const bandLabelMap = {
+        "eal-foundation": "Foundation / EAL Scaffold (BR–185 RIT)",
+        "core-g4": "Developing G4 (186–205 RIT)",
+        "stretch-g4": "Stretch / High G4 (206–221+ RIT)"
+      };
+      const ealGloss = document.getElementById("cq-eal-gloss").value.trim();
+      const passage = document.getElementById("cq-passage").value.trim();
+      const prompt = document.getElementById("cq-question").value.trim();
+      const opt0 = document.getElementById("cq-opt0").value.trim();
+      const opt1 = document.getElementById("cq-opt1").value.trim();
+      const opt2 = document.getElementById("cq-opt2").value.trim();
+      const why = document.getElementById("cq-why").value.trim();
+
+      state.quests.push({
+        id: "custom-" + Date.now(),
+        band,
+        bandLabel: bandLabelMap[band] || "Grade 4",
+        title,
+        strand,
+        focus: "Custom classroom skill quest",
+        strategy: "MAP Strategy: Check every choice directly against the text before deciding.",
+        passage,
+        eal: ealGloss ? {
+          visual: "[Custom Teacher Scaffold]",
+          translations: { yue: ealGloss, zh: ealGloss, tl: ealGloss, ur: ealGloss },
+          keyWords: []
+        } : undefined,
+        questions: [
+          {
+            prompt,
+            options: [opt0, opt1, opt2],
+            correctIndex: 0,
+            explanation: why
+          }
+        ]
+      });
+
+      e.target.reset();
+      renderHub();
+      switchTab("hub");
+    });
+
+    document.getElementById("reset-demo-btn").addEventListener("click", () => {
+      state.role = "student";
+      state.currentStudentId = "RQ-4W-01";
+      state.teacherClassFilter = "all";
+      state.streak = 4;
+      state.minutes = 35;
+      state.completedIds = [];
+      state.answeredCount = 0;
+      state.correctCount = 0;
+      state.roster = structuredClone(initialRoster);
+      syncStudentToState(getCurrentStudent());
+      state.quests = structuredClone(initialQuests);
+      state.logs = structuredClone(initialLogs);
+      state.activeQuestIndex = 0;
+      state.activeQIndex = 0;
+      applyAccessibilityModes();
+      renderHeader();
+      renderHub();
+      renderLogs();
+      renderLab();
+      renderTeacherRoster();
+    });
+
+    syncStudentToState(getCurrentStudent());
+    populateSignInGateway();
+    renderHeader();
+    renderHub();
+    renderLogs();
+    renderLab();
+    renderTeacherRoster();
+  </script>
+</body>
+</html>
