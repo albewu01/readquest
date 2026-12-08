@@ -1359,20 +1359,6 @@
       { affix: "-s", meaning: "more than one or present action (e.g., books / runs)" }
     ];
 
-    const SUFFIX_BANK = [
-      { affix: "-ful", meaning: "full of (e.g., careful = full of care)" },
-      { affix: "-less", meaning: "without (e.g., fearless = without fear)" },
-      { affix: "-ness", meaning: "state or quality of being (e.g., kindness = being kind)" },
-      { affix: "-ly", meaning: "in a certain way (e.g., quietly = in a quiet way)" },
-      { affix: "-er", meaning: "a person/thing that does something, or more (e.g., reader / taller)" },
-      { affix: "-est", meaning: "most (e.g., fastest = most fast)" },
-      { affix: "-able", meaning: "can be done (e.g., readable = can be read)" },
-      { affix: "-ible", meaning: "can be done (e.g., visible = can be seen)" },
-      { affix: "-tion", meaning: "act or process of (e.g., action = act of doing)" },
-      { affix: "-ing", meaning: "happening now or action (e.g., reading)" },
-      { affix: "-ed", meaning: "already happened in the past (e.g., walked)" }
-    ];
-
     // Words that look like they have an affix (e.g., "ring", "red", "only", "under", "tree")
     // so the analyzer does not wrongly split them into fake prefixes/suffixes.
     const NON_AFFIX_WORDS = new Set([
@@ -2077,20 +2063,20 @@
         const vocRight = Math.min(vocTotal, Math.max(1, Math.round((vocTotal * (42 + ((seed * 11) % 50))) / 100)));
 
         const baseAcc = Math.round(((litRight + infRight + vocRight) / (litTotal + infTotal + vocTotal)) * 100);
-      const recentTrend = [
-        Math.max(25, Math.min(100, baseAcc - 12 + (seed % 9))),
-        Math.max(30, Math.min(100, baseAcc - 5 + ((seed * 3) % 11))),
-        Math.max(35, Math.min(100, baseAcc + ((seed * 5) % 10) - 2))
-      ];
-      const weeklyHistory = [
-        { label: "Wk 1", accuracy: recentTrend[0], minutes: Math.max(10, p.mins - 20) },
-        { label: "Wk 2", accuracy: Math.round((recentTrend[0] + recentTrend[1]) / 2), minutes: Math.max(15, p.mins - 14) },
-        { label: "Wk 3", accuracy: recentTrend[1], minutes: Math.max(15, p.mins - 8) },
-        { label: "Wk 4", accuracy: Math.round((recentTrend[1] + recentTrend[2]) / 2), minutes: Math.max(20, p.mins - 4) },
-        { label: "Now", accuracy: recentTrend[2], minutes: p.mins }
-      ];
+        const recentTrend = [
+          Math.max(25, Math.min(100, baseAcc - 12 + (seed % 9))),
+          Math.max(30, Math.min(100, baseAcc - 5 + ((seed * 3) % 11))),
+          Math.max(35, Math.min(100, baseAcc + ((seed * 5) % 10) - 2))
+        ];
+        const weeklyHistory = [
+          { label: "Wk 1", accuracy: recentTrend[0], minutes: Math.max(10, p.mins - 20) },
+          { label: "Wk 2", accuracy: Math.round((recentTrend[0] + recentTrend[1]) / 2), minutes: Math.max(15, p.mins - 14) },
+          { label: "Wk 3", accuracy: recentTrend[1], minutes: Math.max(15, p.mins - 8) },
+          { label: "Wk 4", accuracy: Math.round((recentTrend[1] + recentTrend[2]) / 2), minutes: Math.max(20, p.mins - 4) },
+          { label: "Now", accuracy: recentTrend[2], minutes: p.mins }
+        ];
 
-      const wordLookups = p.rit !== null && p.rit <= 185 ? 9 + (seed % 8) : 3 + (seed % 6);
+        const wordLookups = p.rit !== null && p.rit <= 185 ? 9 + (seed % 8) : 3 + (seed % 6);
         const distractorTrapRate = Math.max(8, Math.min(68, 100 - baseAcc - (seed % 10)));
         const rapidGuessFlag = p.note.toLowerCase().includes("rapid-guessing");
 
@@ -3747,84 +3733,6 @@
       fb.textContent = "";
       closeQrModal();
       signInAsStudent(found);
-    }
-
-    function renderHeader() {
-      const student = getCurrentStudent();
-      const displayMins = state.role === "student" ? student.minutesRead : state.minutes;
-      document.getElementById("stat-streak").textContent = `Streak: ${state.streak} days`;
-      document.getElementById("stat-minutes").textContent = `Reading Mins: ${displayMins}m`;
-      const acc = state.answeredCount === 0
-        ? "--"
-        : `${Math.round((state.correctCount / state.answeredCount) * 100)}%`;
-      document.getElementById("stat-mastery").textContent = `Quest Accuracy: ${acc}`;
-    }
-
-    function renderStudentChoices() {
-      const student = getCurrentStudent();
-      const grid = document.getElementById("student-choice-grid");
-      grid.innerHTML = "";
-      const choices = getStudentChoiceQuests(student);
-
-      choices.forEach(({ q, idx }, choiceNum) => {
-        const done = state.completedIds.includes(q.id);
-        const card = document.createElement("div");
-        card.className = "choice-card";
-        card.innerHTML = `
-          <div>
-            <span class="tag ${done ? "done" : ""}">${done ? "Completed" : `Choice ${choiceNum + 1} • ${q.strand.split(":")[0]}`}</span>
-            <h3 style="margin:6px 0 6px; font-size:1.05rem;">${escapeHtml(q.title)}</h3>
-            <p class="muted" style="margin:0; font-size:0.86rem;">${escapeHtml(q.focus)}</p>
-          </div>
-          <button type="button" class="btn" onclick="openQuest(${idx})">${done ? "Read Again" : "Start Reading"}</button>
-        `;
-        grid.appendChild(card);
-      });
-    }
-
-    function renderHub() {
-      renderRoleAndChrome();
-      renderDailyActivities();
-      renderStudentChoices();
-
-      const list = document.getElementById("quest-list");
-      list.innerHTML = "";
-
-      const visibleIndices = getVisibleQuestIndices();
-      visibleIndices.forEach((idx) => {
-        const q = state.quests[idx];
-        const done = state.completedIds.includes(q.id);
-        const div = document.createElement("div");
-        div.className = "quest-item";
-        div.innerHTML = `
-          <div>
-            <span class="tag ${done ? "done" : ""}">${done ? "Completed" : q.strand}</span>
-            <span class="tier-badge">${escapeHtml(q.bandLabel || "Grade 4")}</span>
-            <div style="font-weight:700; font-size:1rem;">${escapeHtml(q.title)}</div>
-            <div class="muted" style="font-size:0.84rem;">${escapeHtml(q.focus)} (${q.questions.length} ${q.questions.length === 1 ? "question" : "questions"})</div>
-          </div>
-          <button class="btn" onclick="openQuest(${idx})">${done ? "Replay" : "Start"}</button>
-        `;
-        list.appendChild(div);
-      });
-
-      const bars = document.getElementById("skill-bars");
-      bars.innerHTML = "";
-      Object.entries(state.strandStats).forEach(([strand, stat]) => {
-        const pct = stat.total === 0 ? 0 : Math.round((stat.right / stat.total) * 100);
-        const row = document.createElement("div");
-        row.className = "skill-row";
-        row.innerHTML = `
-          <div class="skill-header">
-            <span>${escapeHtml(strand)}</span>
-            <span>${pct}% (${stat.right}/${stat.total})</span>
-          </div>
-          <div class="bar-bg">
-            <div class="bar-fill ${pct >= 75 ? "green" : ""}" style="width:${pct}%"></div>
-          </div>
-        `;
-        bars.appendChild(row);
-      });
     }
 
     function openQrModal() {
