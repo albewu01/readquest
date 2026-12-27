@@ -122,54 +122,8 @@ function ensureStudentSafeguardFields(stu) {
   if (typeof stu.qualityHookSubmitted !== "boolean") stu.qualityHookSubmitted = false;
   if (typeof stu.arcadeUnlocked !== "boolean") stu.arcadeUnlocked = false;
   if (typeof stu.hintlessStreak !== "number") stu.hintlessStreak = 0;
-}
-
-function updateStudentArcadeUnlock(stu) {
-  if (!stu) return false;
-  ensureStudentSafeguardFields(stu);
-  stu.arcadeUnlocked = !!(stu.passedDailyPassage && stu.qualityHookSubmitted);
-  return stu.arcadeUnlocked;
-}
-
-function isArcadeUnlockedForCurrentUser() {
-  if (state.role === "teacher") return true;
-  const stu = getCurrentStudent();
-  if (!stu) return false;
-  ensureStudentSafeguardFields(stu);
-  return !!stu.arcadeUnlocked;
-}
-
-function updateArcadeGateUI() {
-  const fab = document.getElementById("fab-word-games");
-  const hubBtn = document.getElementById("btn-hub-arcade");
-  const unlocked = isArcadeUnlockedForCurrentUser();
-
-  if (fab) {
-    fab.classList.toggle("locked", !unlocked);
-    fab.textContent = unlocked ? "🎮 Word Games" : "🔒 Word Games";
-  }
-  if (hubBtn) {
-    hubBtn.textContent = unlocked ? "🎮 Open Word Games Arcade" : "🔒 Word Games Arcade";
-    hubBtn.classList.toggle("btn-primary", unlocked);
-    hubBtn.classList.toggle("btn-secondary", !unlocked);
-  }
-
-  const checklistBody = document.getElementById("arcade-checklist-body");
-  if (checklistBody) {
-    const stu = getCurrentStudent();
-    ensureStudentSafeguardFields(stu);
-    const step1Done = !!(stu && stu.passedDailyPassage);
-    const step2Done = !!(stu && stu.qualityHookSubmitted);
-    checklistBody.innerHTML = `
-      <div class="arcade-check-item">
-        <span>${step1Done ? "✅" : "⬜"}</span>
-        <span>Finish a daily passage with <strong>at least 2 out of 3</strong> questions accurate (re-read &amp; retry if needed).</span>
-      </div>
-      <div class="arcade-check-item">
-        <span>${step2Done ? "✅" : "⬜"}</span>
-        <span>Post a quality, no-spoiler <strong>Summary or Book Hook</strong> (at least 1 full sentence) in the Reading Log.</span>
-      </div>
-    `;
+  if (!stu.arcadeSeen || typeof stu.arcadeSeen !== "object") {
+    stu.arcadeSeen = { wordle: [], wordsearch: [], hive: [], morpheme: [], connections: [], cloze: [] };
   }
 }
 
@@ -2216,21 +2170,83 @@ function addCustomDailyPassage() {
 }
 
 /* =====================================================================
-   11. WORD GAMES ARCADE (6 GAMES)
+   11. WORD GAMES ARCADE (6 GAMES — NON-REPEATING PER STUDENT)
    ===================================================================== */
+function getArcadeSeenList(gameKey) {
+  const stu = getCurrentStudent();
+  if (!stu) return [];
+  ensureStudentSafeguardFields(stu);
+  if (!Array.isArray(stu.arcadeSeen[gameKey])) stu.arcadeSeen[gameKey] = [];
+  return stu.arcadeSeen[gameKey];
+}
+
+function markArcadeItemSeen(gameKey, itemId) {
+  const stu = getCurrentStudent();
+  if (!stu || itemId === undefined || itemId === null) return;
+  ensureStudentSafeguardFields(stu);
+  if (!Array.isArray(stu.arcadeSeen[gameKey])) stu.arcadeSeen[gameKey] = [];
+  if (!stu.arcadeSeen[gameKey].includes(itemId)) {
+    stu.arcadeSeen[gameKey].push(itemId);
+    saveState();
+  }
+}
+
+function pickUnseenArcadeIndex(gameKey, poolLength, currentIdx) {
+  const seen = getArcadeSeenList(gameKey);
+  let unseen = [];
+  for (let i = 0; i < poolLength; i++) {
+    if (!seen.includes(i) && i !== currentIdx) unseen.push(i);
+  }
+  if (unseen.length === 0) {
+    // Student completed the full pool—reset cycle while avoiding immediate repeat
+    const stu = getCurrentStudent();
+    if (stu && stu.arcadeSeen) stu.arcadeSeen[gameKey] = [];
+    saveState();
+    for (let i = 0; i < poolLength; i++) {
+      if (i !== currentIdx) unseen.push(i);
+    }
+  }
+  if (unseen.length === 0) return 0;
+  return unseen[Math.floor(Math.random() * unseen.length)];
+}
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/* --- GAME 1: READQUEST WORDLE (18 AERO WORDS, NO REPEATS) --- */
 const WORDLE_WORDS = [
-  { word: "THEME", clue: "📖 AERO Literature: The big message or lesson an author shares in a story." },
-  { word: "INFER", clue: "🔎 AERO Reading: Combining text clues with what you know to figure something out." },
-  { word: "TRAIT", clue: "🎭 AERO Literature: A word that describes a character's personality." },
-  { word: "GENRE", clue: "📚 AERO Craft: A category of writing such as mystery, poetry, or biography." },
-  { word: "CLUES", clue: "💡 AERO Vocabulary: Hints in surrounding sentences that unlock word meanings." }
+  { word: "THEME", clue: "📖 Literature: The big message or lesson an author shares in a story." },
+  { word: "INFER", clue: "🔎 Reading: Combining text clues with what you know to figure something out." },
+  { word: "TRAIT", clue: "🎭 Literature: A word that describes a character's personality." },
+  { word: "GENRE", clue: "📚 Craft: A category of writing such as mystery, poetry, or biography." },
+  { word: "CLUES", clue: "💡 Vocabulary: Hints in surrounding sentences that unlock word meanings." },
+  { word: "CLAIM", clue: "📣 Informational: The main point or argument an author wants to prove." },
+  { word: "CAUSE", clue: "⚡ Text Structure: The reason why an event happens." },
+  { word: "QUOTE", clue: "💬 Evidence: Exact words copied from a text inside quotation marks." },
+  { word: "FABLE", clue: "🦊 Genre: A short story, often with animals, that teaches a moral." },
+  { word: "VERSE", clue: "🎵 Poetry: A single line or section of a poem." },
+  { word: "TOPIC", clue: "🧭 Main Idea: The general subject an informational text is about." },
+  { word: "VOICE", clue: "🗣️ Craft: The unique style and personality a writer brings to a text." },
+  { word: "DRAFT", clue: "✍️ Writing: An early version of a story or essay before final editing." },
+  { word: "PROSE", clue: "📄 Craft: Ordinary written language in sentences and paragraphs (not poetry)." },
+  { word: "SHIFT", clue: "🔄 Structure: A noticeable change in mood, setting, or perspective." },
+  { word: "STAGE", clue: "🎬 Drama: The place where actors perform a play." },
+  { word: "INDEX", clue: "📑 Text Feature: An alphabetical list of topics and page numbers at the back of a book." },
+  { word: "MORAL", clue: "🌟 Literature: A lesson about right and wrong taught by a story." }
 ];
 
-let wordleState = { target: "THEME", clue: "", guesses: [], current: "", done: false };
+let wordleState = { idx: -1, target: "THEME", clue: "", guesses: [], current: "", done: false };
 
 function initWordleGame() {
-  const pick = WORDLE_WORDS[Math.floor(Math.random() * WORDLE_WORDS.length)];
-  wordleState = { target: pick.word, clue: pick.clue, guesses: [], current: "", done: false };
+  const nextIdx = pickUnseenArcadeIndex("wordle", WORDLE_WORDS.length, wordleState.idx);
+  const pick = WORDLE_WORDS[nextIdx];
+  wordleState = { idx: nextIdx, target: pick.word, clue: pick.clue, guesses: [], current: "", done: false };
   document.getElementById("wordle-clue").textContent = pick.clue;
   document.getElementById("wordle-status").textContent = "";
   renderWordle();
@@ -2284,10 +2300,13 @@ function handleWordleKey(key) {
     wordleState.guesses.push(wordleState.current);
     if (wordleState.current === wordleState.target) {
       wordleState.done = true;
-      document.getElementById("wordle-status").textContent = `🎉 Solved! The word was ${wordleState.target}!`;
+      markArcadeItemSeen("wordle", wordleState.idx);
+      const count = getArcadeSeenList("wordle").length;
+      document.getElementById("wordle-status").textContent = `🎉 Solved ${wordleState.target}! (${count}/${WORDLE_WORDS.length} words) Tap 🔄 New for a fresh word!`;
     } else if (wordleState.guesses.length >= 6) {
       wordleState.done = true;
-      document.getElementById("wordle-status").textContent = `Word was ${wordleState.target}. Tap New to try another!`;
+      markArcadeItemSeen("wordle", wordleState.idx);
+      document.getElementById("wordle-status").textContent = `Word was ${wordleState.target}. Tap 🔄 New to try a fresh one!`;
     }
     wordleState.current = "";
   } else if (wordleState.current.length < 5) {
@@ -2296,23 +2315,56 @@ function handleWordleKey(key) {
   renderWordle();
 }
 
-const WS_WORDS = ["INFER", "THEME", "PLOT", "TRAIT", "GENRE", "SIMILE"];
-let wsState = { grid: [], placed: [], found: [], startCell: null };
+/* --- GAME 2: VOCABULARY WORD SEARCH (6 THEMED SETS + RANDOMIZED DIRECTIONS) --- */
+const WS_SETS = [
+  { label: "Story Elements", words: ["INFER", "THEME", "PLOT", "TRAIT", "GENRE", "SIMILE"] },
+  { label: "Text Features", words: ["CAPTION", "INDEX", "LEGEND", "CHART", "HEADING", "MAP"] },
+  { label: "Word Parts", words: ["PREFIX", "SUFFIX", "ROOT", "CLUE", "CONTEXT", "MEANING"] },
+  { label: "Science & Nature", words: ["KELP", "TIDAL", "MANGROVE", "SOLAR", "NECTAR", "RADAR"] },
+  { label: "Reading Strategies", words: ["CONNECT", "SUMMARY", "PREDICT", "VISUAL", "ASK", "MONITOR"] },
+  { label: "Character Traits", words: ["BRAVE", "PATIENT", "CALM", "HONEST", "CLEVER", "LOYAL"] }
+];
+let wsState = { setIdx: -1, words: [], grid: [], placed: [], found: [], startCell: null };
 
 function initWordSearchGame() {
+  const nextIdx = pickUnseenArcadeIndex("wordsearch", WS_SETS.length, wsState.setIdx);
+  const chosenSet = WS_SETS[nextIdx];
   const size = 10;
   const grid = Array.from({ length: size }, () => Array(size).fill(""));
   const placed = [];
+  const dirs = [
+    [0, 1],  // horizontal
+    [1, 0],  // vertical
+    [1, 1]   // diagonal down-right
+  ];
 
-  WS_WORDS.forEach((word, idx) => {
-    const row = idx + 1;
-    const colStart = idx % 3;
-    const cells = [];
-    for (let i = 0; i < word.length; i++) {
-      grid[row][colStart + i] = word[i];
-      cells.push(`${row},${colStart + i}`);
+  chosenSet.words.forEach((word) => {
+    let success = false;
+    for (let attempt = 0; attempt < 80 && !success; attempt++) {
+      const [dr, dc] = dirs[Math.floor(Math.random() * dirs.length)];
+      const maxR = dr === 0 ? size - 1 : size - word.length;
+      const maxC = dc === 0 ? size - 1 : size - word.length;
+      if (maxR < 0 || maxC < 0) continue;
+      const r0 = Math.floor(Math.random() * (maxR + 1));
+      const c0 = Math.floor(Math.random() * (maxC + 1));
+      let fits = true;
+      for (let i = 0; i < word.length; i++) {
+        const cur = grid[r0 + dr * i][c0 + dc * i];
+        if (cur && cur !== word[i]) {
+          fits = false;
+          break;
+        }
+      }
+      if (fits) {
+        const cells = [];
+        for (let i = 0; i < word.length; i++) {
+          grid[r0 + dr * i][c0 + dc * i] = word[i];
+          cells.push(`${r0 + dr * i},${c0 + dc * i}`);
+        }
+        placed.push({ word, cells });
+        success = true;
+      }
     }
-    placed.push({ word, cells });
   });
 
   const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -2322,8 +2374,8 @@ function initWordSearchGame() {
     }
   }
 
-  wsState = { grid, placed, found: [], startCell: null };
-  document.getElementById("ws-status").textContent = "";
+  wsState = { setIdx: nextIdx, words: placed.map((p) => p.word), grid, placed, found: [], startCell: null };
+  document.getElementById("ws-status").textContent = `Theme: ${chosenSet.label}`;
   renderWordSearch();
 }
 
@@ -2353,10 +2405,12 @@ function renderWordSearch() {
   }
   gridEl.innerHTML = html;
 
-  bankEl.innerHTML = WS_WORDS.map((w) => {
-    const done = wsState.found.includes(w);
-    return `<span class="pill ${done ? "green" : "blue"}" style="${done ? "text-decoration:line-through;" : ""}">${w}</span>`;
-  }).join("");
+  bankEl.innerHTML = wsState.words
+    .map((w) => {
+      const done = wsState.found.includes(w);
+      return `<span class="pill ${done ? "green" : "blue"}" style="${done ? "text-decoration:line-through;" : ""}">${w}</span>`;
+    })
+    .join("");
 }
 
 function tapWsCell(r, c) {
@@ -2376,27 +2430,38 @@ function tapWsCell(r, c) {
 
   if (match && !wsState.found.includes(match.word)) {
     wsState.found.push(match.word);
-    document.getElementById("ws-status").textContent =
-      wsState.found.length === WS_WORDS.length
-        ? "🎉 You found all 6 AERO vocabulary words!"
-        : `✅ Found ${match.word}!`;
+    if (wsState.found.length === wsState.words.length) {
+      markArcadeItemSeen("wordsearch", wsState.setIdx);
+      document.getElementById("ws-status").textContent = "🎉 Board complete! Tap 🔄 New for a brand-new theme!";
+    } else {
+      document.getElementById("ws-status").textContent = `✅ Found ${match.word}! (${wsState.found.length}/${wsState.words.length})`;
+    }
   }
   renderWordSearch();
 }
 
+/* --- GAME 3: SPELLING HIVE (8 HONEYCOMB SETS, NO REPEATS) --- */
 const HIVE_SETS = [
-  { center: "R", outer: ["E", "A", "D", "S", "T", "M"], valid: ["READ", "READS", "STAR", "STARE", "STREAM", "MASTER", "DARE", "RATE"] },
-  { center: "L", outer: ["C", "U", "E", "S", "P", "O"], valid: ["CLUE", "CLUES", "CLOSE", "PULSE", "SLOPE", "POLE", "SOLE"] }
+  { center: "R", outer: ["E", "A", "D", "S", "T", "M"], valid: ["READ", "READS", "STAR", "STARE", "STREAM", "MASTER", "DARE", "RATE", "DEAR", "NEAR", "REST", "TEAM", "SMART", "DREAM", "TRADE", "TREAD", "RED", "EAR", "ARE", "ART"] },
+  { center: "L", outer: ["C", "U", "E", "S", "P", "O"], valid: ["CLUE", "CLUES", "CLOSE", "PULSE", "SLOPE", "POLE", "SOLE", "LOOP", "POOL", "COOL", "PLUS", "PULL", "SLIP", "SPELL", "SELL", "CELL", "LOUSE"] },
+  { center: "T", outer: ["S", "O", "R", "I", "E", "N"], valid: ["STORY", "STONE", "STORE", "TONE", "NOTE", "NOTES", "REST", "NEST", "SORT", "TORN", "SENT", "RENT", "TENT", "TIRE", "SITE", "TRIO", "INTO", "TEN", "TIN", "TON"] },
+  { center: "A", outer: ["P", "L", "N", "T", "E", "S"], valid: ["PLANT", "PLANTS", "PLANET", "PLANE", "PLATE", "SLATE", "STALE", "LEAST", "TALE", "TALES", "PALE", "LATE", "LANE", "PLAN", "SNAP", "SLAP", "LAST", "PAST", "EAST", "SEAT", "NEAT", "ANT", "PAN", "TAP"] },
+  { center: "I", outer: ["W", "N", "D", "S", "O", "R"], valid: ["WIND", "WINDS", "WORD", "WORDS", "IRON", "RING", "DRIP", "RIND", "SWORD", "INWARD", "WIN", "DIN", "SIN", "RID", "SIR", "SWORN"] },
+  { center: "O", outer: ["B", "K", "S", "H", "E", "L"], valid: ["BOOK", "BOOKS", "LOOK", "LOOKS", "HOOK", "HOOKS", "SHOOK", "SHOE", "HOLE", "SOLE", "BOLD", "LOSE", "HOSE", "HERO", "BOBS", "LOB"] },
+  { center: "E", outer: ["G", "R", "N", "D", "A", "I"], valid: ["READ", "GRADE", "GRAIN", "GRAND", "GARDEN", "DANGER", "ANGER", "RANGE", "NEAR", "DEAR", "GEAR", "DARE", "RIDE", "RAGE", "AGE", "EAR", "RED", "END", "DEN"] },
+  { center: "C", outer: ["H", "A", "R", "T", "S", "E"], valid: ["CHART", "CHARTS", "CRAFT", "CHASE", "CHEAT", "TEACH", "REACH", "SEARCH", "ARCH", "EACH", "CARE", "CASE", "CAST", "CASH", "CHAT", "RACE", "SCAR", "ACRE", "CAT", "CAR", "ACE"] }
 ];
-let hiveState = { setIdx: 0, word: "", found: [] };
+let hiveState = { setIdx: -1, word: "", found: [] };
 
 function initHiveGame() {
-  hiveState = { setIdx: (hiveState.setIdx + 1) % HIVE_SETS.length, word: "", found: [] };
-  document.getElementById("hive-status").textContent = "";
+  const nextIdx = pickUnseenArcadeIndex("hive", HIVE_SETS.length, hiveState.setIdx);
+  hiveState = { setIdx: nextIdx, word: "", found: [] };
+  document.getElementById("hive-status").textContent = "Find 3+ words to master this hive!";
   renderHive();
 }
 
 function renderHive() {
+  if (hiveState.setIdx < 0) hiveState.setIdx = pickUnseenArcadeIndex("hive", HIVE_SETS.length, -1);
   const curSet = HIVE_SETS[hiveState.setIdx];
   document.getElementById("hive-current").textContent = hiveState.word || "Tap letters...";
   const box = document.getElementById("hive-letters");
@@ -2425,7 +2490,12 @@ function submitHiveWord() {
     st.textContent = `Include the gold letter "${curSet.center}" (3+ letters)!`;
   } else if (curSet.valid.includes(w) && !hiveState.found.includes(w)) {
     hiveState.found.push(w);
-    st.textContent = `🐝 Great word: ${w}! (${hiveState.found.length} found)`;
+    if (hiveState.found.length >= 3) {
+      markArcadeItemSeen("hive", hiveState.setIdx);
+      st.textContent = `🐝 Awesome! ${w} (${hiveState.found.length} found) — Hive mastered! Tap 🔄 New anytime.`;
+    } else {
+      st.textContent = `🐝 Great word: ${w}! (${hiveState.found.length} found)`;
+    }
   } else {
     st.textContent = hiveState.found.includes(w) ? "Already found!" : "Try another combination!";
   }
@@ -2433,45 +2503,93 @@ function submitHiveWord() {
   renderHive();
 }
 
+/* --- GAME 4: PREFIX, ROOT & SUFFIX BUILDER (15 PUZZLES, NO REPEATS) --- */
 const MORPHEME_PUZZLES = [
   { clue: "Build the word that means 'not familiar':", answer: "unfamiliar", choices: ["unfamiliar", "refamiliar", "familiarless"] },
   { clue: "Build the word that means 'to read again':", answer: "reread", choices: ["reread", "unread", "readful"] },
-  { clue: "Build the word that means 'full of peace':", answer: "peaceful", choices: ["peaceful", "unpeace", "peaceless"] }
+  { clue: "Build the word that means 'full of peace':", answer: "peaceful", choices: ["peaceful", "unpeace", "peaceless"] },
+  { clue: "Build the word that means 'without care':", answer: "careless", choices: ["careless", "careful", "recare"] },
+  { clue: "Build the word that means 'to view before':", answer: "preview", choices: ["preview", "review", "misview"] },
+  { clue: "Build the word that means 'not able to be stopped':", answer: "unstoppable", choices: ["unstoppable", "restoppable", "stopless"] },
+  { clue: "Build the word that means 'to spell wrongly':", answer: "misspell", choices: ["misspell", "unspell", "spellful"] },
+  { clue: "Build the word that means 'an instrument to see far away':", answer: "telescope", choices: ["telescope", "microscope", "chronometer"] },
+  { clue: "Build the word that means 'the study of living things':", answer: "biology", choices: ["biology", "geology", "chronology"] },
+  { clue: "Build the word that means 'to organize again':", answer: "reorganize", choices: ["reorganize", "disorganize", "unorganize"] },
+  { clue: "Build the word that means 'not agreeing':", answer: "disagree", choices: ["disagree", "reagree", "agreeful"] },
+  { clue: "Build the word that means 'the state of being kind':", answer: "kindness", choices: ["kindness", "kindless", "unkind"] },
+  { clue: "Build the word that means 'water heated deep underground':", answer: "hydrothermal", choices: ["hydrothermal", "photosynthesis", "biomimicry"] },
+  { clue: "Build the word that means 'able to be read':", answer: "readable", choices: ["readable", "readless", "misread"] },
+  { clue: "Build the word that means 'a scientist who studies plants':", answer: "botanist", choices: ["botanist", "astronomer", "chronometer"] }
 ];
-let morphIdx = 0;
+let morphIdx = -1;
 
 function nextMorphemePuzzle() {
-  morphIdx = (morphIdx + 1) % MORPHEME_PUZZLES.length;
+  morphIdx = pickUnseenArcadeIndex("morpheme", MORPHEME_PUZZLES.length, morphIdx);
   renderMorphemeGame();
 }
 
 function renderMorphemeGame() {
+  if (morphIdx < 0) morphIdx = pickUnseenArcadeIndex("morpheme", MORPHEME_PUZZLES.length, -1);
   const p = MORPHEME_PUZZLES[morphIdx];
   document.getElementById("morph-clue").textContent = p.clue;
   document.getElementById("morph-status").textContent = "";
-  document.getElementById("morph-options").innerHTML = p.choices
+  document.getElementById("morph-options").innerHTML = shuffleArray(p.choices)
     .map((c) => `<button class="btn btn-secondary" onclick="checkMorph('${c}')">${c}</button>`)
     .join("");
 }
 
 function checkMorph(choice) {
   const p = MORPHEME_PUZZLES[morphIdx];
-  document.getElementById("morph-status").textContent =
-    choice === p.answer ? `✅ Correct! "${p.answer}" matches the clue.` : "💡 Try another word part combination!";
+  if (choice === p.answer) {
+    markArcadeItemSeen("morpheme", morphIdx);
+    const done = getArcadeSeenList("morpheme").length;
+    document.getElementById("morph-status").textContent = `✅ Correct! "${p.answer}" matches the clue. (${done}/${MORPHEME_PUZZLES.length}) Tap 🔄 Next!`;
+  } else {
+    document.getElementById("morph-status").textContent = "💡 Try another word part combination!";
+  }
 }
 
-const CONN_GROUPS = [
-  { label: "Gentle Wind", words: ["BREEZE", "PUFF", "DRAFT", "ZEPHYR"] },
-  { label: "Strong Storm Wind", words: ["GALE", "GUST", "TEMPEST", "SQUALL"] },
-  { label: "Text Features", words: ["CAPTION", "HEADING", "DIAGRAM", "GLOSSARY"] },
-  { label: "Story Elements", words: ["SETTING", "THEME", "PLOT", "CONFLICT"] }
+/* --- GAME 5: SHADES OF MEANING CONNECTIONS (5 FULL BOARDS, NO REPEATS) --- */
+const CONN_BOARDS = [
+  [
+    { label: "Gentle Wind", words: ["BREEZE", "PUFF", "DRAFT", "ZEPHYR"] },
+    { label: "Strong Storm Wind", words: ["GALE", "GUST", "TEMPEST", "SQUALL"] },
+    { label: "Text Features", words: ["CAPTION", "HEADING", "DIAGRAM", "GLOSSARY"] },
+    { label: "Story Elements", words: ["SETTING", "THEME", "PLOT", "CONFLICT"] }
+  ],
+  [
+    { label: "Ways to Look Closely", words: ["PEER", "SCAN", "INSPECT", "SCRUTINIZE"] },
+    { label: "Ways to Speak Softly", words: ["WHISPER", "MURMUR", "MUTTER", "MUMBLE"] },
+    { label: "Water Movements", words: ["DRIZZLE", "CURRENT", "TIDE", "SURGE"] },
+    { label: "Compound Words", words: ["SUNLIGHT", "ROOFTOP", "BACKPACK", "GUIDEBOOK"] }
+  ],
+  [
+    { label: "Positive Character Traits", words: ["PATIENT", "GENEROUS", "RESOURCEFUL", "LOYAL"] },
+    { label: "Figurative Language", words: ["SIMILE", "METAPHOR", "HYPERBOLE", "IDIOM"] },
+    { label: "95% Reading Strategies", words: ["INFER", "SUMMARIZE", "VISUALIZE", "CONNECT"] },
+    { label: "Reference Tools", words: ["DICTIONARY", "ATLAS", "THESAURUS", "INDEX"] }
+  ],
+  [
+    { label: "Small / Tiny Shades", words: ["TINY", "PETITE", "MINUTE", "MICROSCOPIC"] },
+    { label: "Huge / Big Shades", words: ["GIANT", "MASSIVE", "ENORMOUS", "VAST"] },
+    { label: "Prefixes Meaning 'Not'", words: ["UN-", "DIS-", "NON-", "IM-"] },
+    { label: "Greek Science Roots", words: ["BIO", "CHRON", "PHOTO", "TELE"] }
+  ],
+  [
+    { label: "Author's Purposes", words: ["PERSUADE", "INFORM", "ENTERTAIN", "EXPLAIN"] },
+    { label: "Coastal Ecosystem Words", words: ["MANGROVE", "KELP", "HARBOUR", "ESTUARY"] },
+    { label: "Neutral / Calm Verbs", words: ["PROPOSE", "SUGGEST", "NOTE", "EXPLAINED"] },
+    { label: "Urgent / Forceful Verbs", words: ["DEMAND", "INSIST", "URGE", "COMMAND"] }
+  ]
 ];
-let connState = { solved: [], selected: [], tiles: [] };
+let connState = { boardIdx: -1, groups: [], solved: [], selected: [], tiles: [] };
 
 function initConnGame() {
-  const tiles = CONN_GROUPS.flatMap((g) => g.words).sort(() => Math.random() - 0.5);
-  connState = { solved: [], selected: [], tiles };
-  document.getElementById("conn-status").textContent = "";
+  const nextIdx = pickUnseenArcadeIndex("connections", CONN_BOARDS.length, connState.boardIdx);
+  const groups = CONN_BOARDS[nextIdx];
+  const tiles = shuffleArray(groups.flatMap((g) => g.words));
+  connState = { boardIdx: nextIdx, groups, solved: [], selected: [], tiles };
+  document.getElementById("conn-status").textContent = `Board ${nextIdx + 1} of ${CONN_BOARDS.length}`;
   renderConnGame();
 }
 
@@ -2508,43 +2626,67 @@ function toggleConnWord(word) {
 
 function submitConnGuess() {
   if (connState.selected.length !== 4) return;
-  const match = CONN_GROUPS.find((g) => g.words.every((w) => connState.selected.includes(w)));
+  const match = connState.groups.find((g) => g.words.every((w) => connState.selected.includes(w)));
   const st = document.getElementById("conn-status");
   if (match) {
     connState.solved.push(match);
     connState.selected = [];
-    st.textContent = `🎉 Found group: ${match.label}!`;
+    if (connState.solved.length === connState.groups.length) {
+      markArcadeItemSeen("connections", connState.boardIdx);
+      st.textContent = "🎉 Board solved! Tap 🔄 Reset for a brand-new Connections board!";
+    } else {
+      st.textContent = `🎉 Found group: ${match.label}!`;
+    }
   } else {
     st.textContent = "💡 Not quite a matching set of 4—try again!";
   }
   renderConnGame();
 }
 
+/* --- GAME 6: CLOZE CONTEXT DETECTIVE (15 PUZZLES, NO REPEATS) --- */
 const CLOZE_PUZZLES = [
   { sentence: "Unlike the noisy playground, the reading corner was _____ and calm.", answer: "peaceful", choices: ["peaceful", "fierce", "unfamiliar"] },
   { sentence: "We checked the map _____ in our guidebook to see what the trail symbols meant.", answer: "legend", choices: ["legend", "gale", "drizzle"] },
-  { sentence: "The scout bee's waggle dance gives exact _____ to the nectar-rich flowers.", answer: "directions", choices: ["directions", "erosion", "shavings"] }
+  { sentence: "The scout bee's waggle dance gives exact _____ to the nectar-rich flowers.", answer: "directions", choices: ["directions", "erosion", "shavings"] },
+  { sentence: "Engineers used _____ to copy the kingfisher's beak when redesigning the bullet train.", answer: "biomimicry", choices: ["biomimicry", "erosion", "connotation"] },
+  { sentence: "Because the spring inside the pocket watch was so _____, Leo handled it with tweezers.", answer: "delicate", choices: ["delicate", "outdated", "iconic"] },
+  { sentence: "Dense mangrove roots slow typhoon waves and protect coastal villages from soil _____.", answer: "erosion", choices: ["erosion", "nectar", "drizzle"] },
+  { sentence: "When the wind strengthened from a gentle breeze into a fierce _____, we sought shelter.", answer: "gale", choices: ["gale", "current", "gleam"] },
+  { sentence: "Rather than glancing quickly, the scientist had to _____ every detail under the lens.", answer: "scrutinize", choices: ["scrutinize", "discard", "vanish"] },
+  { sentence: "Bright city skyscrapers can _____ migrating songbirds that navigate by the stars.", answer: "disorient", choices: ["disorient", "preserve", "propose"] },
+  { sentence: "Unlike a harsh demand, a calmly _____ idea invites everyone to discuss it together.", answer: "proposed", choices: ["proposed", "scoffed", "tapered"] },
+  { sentence: "Because the jellyfish was _____, faint light passed right through its glowing body.", answer: "translucent", choices: ["translucent", "concrete", "sheltered"] },
+  { sentence: "In the dark ocean depths, vent bacteria use _____ instead of sunlight to make food.", answer: "chemosynthesis", choices: ["chemosynthesis", "evaporation", "biodiversity"] },
+  { sentence: "Lina was so _____ that she happily shared half of her apples with Ben.", answer: "generous", choices: ["generous", "hesitant", "careless"] },
+  { sentence: "Maya flipped to the _____ at the back of her book to look up an unfamiliar science term.", answer: "glossary", choices: ["glossary", "pavilion", "vessel"] },
+  { sentence: "Packing native _____ tightly together helps a pocket forest grow ten times faster.", answer: "saplings", choices: ["saplings", "collisions", "fractures"] }
 ];
-let clozeIdx = 0;
+let clozeIdx = -1;
 
 function nextClozePuzzle() {
-  clozeIdx = (clozeIdx + 1) % CLOZE_PUZZLES.length;
+  clozeIdx = pickUnseenArcadeIndex("cloze", CLOZE_PUZZLES.length, clozeIdx);
   renderClozeGame();
 }
 
 function renderClozeGame() {
+  if (clozeIdx < 0) clozeIdx = pickUnseenArcadeIndex("cloze", CLOZE_PUZZLES.length, -1);
   const p = CLOZE_PUZZLES[clozeIdx];
   document.getElementById("cloze-sentence").textContent = p.sentence;
   document.getElementById("cloze-status").textContent = "";
-  document.getElementById("cloze-options").innerHTML = p.choices
+  document.getElementById("cloze-options").innerHTML = shuffleArray(p.choices)
     .map((c) => `<button class="btn btn-secondary" onclick="checkCloze('${c}')">${c}</button>`)
     .join("");
 }
 
 function checkCloze(choice) {
   const p = CLOZE_PUZZLES[clozeIdx];
-  document.getElementById("cloze-status").textContent =
-    choice === p.answer ? `✅ Spot on! "${p.answer}" fits the context clues.` : "💡 Re-read the context clues in the sentence!";
+  if (choice === p.answer) {
+    markArcadeItemSeen("cloze", clozeIdx);
+    const done = getArcadeSeenList("cloze").length;
+    document.getElementById("cloze-status").textContent = `✅ Spot on! "${p.answer}" fits the context clues. (${done}/${CLOZE_PUZZLES.length}) Tap 🔄 Next!`;
+  } else {
+    document.getElementById("cloze-status").textContent = "💡 Re-read the context clues in the sentence!";
+  }
 }
 
 function openWordGamesPage() {
@@ -2555,10 +2697,10 @@ function openWordGamesPage() {
   document.getElementById("word-games-page").classList.remove("hidden");
   initWordleGame();
   initWordSearchGame();
-  renderHive();
-  renderMorphemeGame();
+  initHiveGame();
+  nextMorphemePuzzle();
   initConnGame();
-  renderClozeGame();
+  nextClozePuzzle();
   scrollToTopNow();
 }
 
