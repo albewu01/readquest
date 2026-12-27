@@ -1,24 +1,527 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ReadQuest Studio — Grade 4 MAP Reading &amp; Book Hook Hub</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
 </head>
-<!-- ... existing code ... -->
+<body>
+  <div class="app-shell">
+    <!-- ===================================================================
+         1. SIGN-IN GATEWAY
+         =================================================================== -->
+    <div id="signin-gateway" class="gateway-wrap">
+      <div class="gateway-banner">
+        <div>
+          <h1>📚 ReadQuest Studio</h1>
+          <p>Grade 4 MAP Reading 2–5 AERO Practice, Vocabulary Detective &amp; Class Reading Wall</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="pill blue">Classes 4W (23) &amp; 4S (24)</span>
+          <span class="pill green">iPad Classroom Ready</span>
+        </div>
+      </div>
+
+      <div class="gateway-grid">
+        <div class="gateway-panel student-left">
+          <div>
+            <span class="pill blue" style="margin-bottom:8px;">🎓 Student Login</span>
+            <h2 style="margin:4px 0 6px; font-size:1.32rem;">Welcome Back, Readers!</h2>
+            <p style="margin:0 0 14px; color:var(--muted); font-size:0.92rem;">
+              Select your name (listed by first name) or enter your short code like <strong>4W01</strong> or <strong>4S01</strong>.
+            </p>
+
+            <label for="gateway-student-select" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:6px;">
+              1. Find Your Name
+            </label>
+            <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+              <select id="gateway-student-select" style="flex:1; min-width:210px;"></select>
+              <button class="btn btn-primary" onclick="signInSelectedStudent()">Start Reading →</button>
+            </div>
+
+            <label for="gateway-qr-input" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:6px;">
+              2. Or Type Your Class Code / Scan QR
+            </label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input id="gateway-qr-input" type="text" placeholder="e.g. 4W01 or 4S05" style="flex:1; min-width:160px; text-transform:uppercase;" onkeydown="if(event.key==='Enter') loginWithQr(this.value)" />
+              <button class="btn btn-secondary" onclick="loginWithQr(document.getElementById('gateway-qr-input').value)">Sign In</button>
+            </div>
+            <p id="gateway-student-msg" style="margin:8px 0 0; font-size:0.85rem; color:var(--danger); font-weight:700;"></p>
+          </div>
+
+          <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border); font-size:0.83rem; color:var(--muted);">
+            📷 Scanning your printed QR card with your iPad camera opens your personalized reading plan automatically.
+          </div>
+        </div>
+
+        <div class="gateway-panel teacher-right">
+          <div>
+            <span class="pill green" style="margin-bottom:8px;">🍎 Teacher Login</span>
+            <h2 style="margin:4px 0 6px; font-size:1.32rem;">Teacher Command Center</h2>
+            <p style="margin:0 0 14px; color:var(--muted); font-size:0.92rem;">
+              Inspect MAP Reading 2–5 AERO sub-scores, filter &amp; sort Classes 4W and 4S, print QR badges, and sync live progress.
+            </p>
+
+            <label for="gateway-teacher-pass" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:6px;">
+              Teacher Passcode
+            </label>
+            <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+              <input id="gateway-teacher-pass" type="password" placeholder="Default: 4W-TEACH" style="flex:1; min-width:160px;" onkeydown="if(event.key==='Enter') signInAsTeacher(this.value)" />
+              <button class="btn btn-accent" onclick="signInAsTeacher(document.getElementById('gateway-teacher-pass').value)">Enter Portal</button>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="signInAsTeacher('4W-TEACH')">⚡ Quick Demo Teacher Sign-In</button>
+            <p id="gateway-teacher-msg" style="margin:8px 0 0; font-size:0.85rem; color:var(--danger); font-weight:700;"></p>
+          </div>
+
+          <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border); font-size:0.83rem; color:var(--muted);">
+            🔒 Student views never display class-wide RIT scores or percentiles.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         2. ACTIVE WORKSPACE
+         =================================================================== -->
+    <div id="active-workspace" class="hidden">
+      <header class="topbar">
+        <div class="topbar-main">
+          <div class="brand">
+            <div class="brand-badge">RQ</div>
+            <div>
+              <h1 id="header-title">ReadQuest Studio</h1>
+              <p id="header-subtitle">MAP Reading 2–5 AERO Practice &amp; Book Hook Hub</p>
+            </div>
+          </div>
+
           <div class="topbar-actions">
             <button id="btn-nav-back" class="btn btn-secondary btn-sm hidden" onclick="navigateBack()">← Back</button>
             <button id="btn-nav-forward" class="btn btn-secondary btn-sm hidden" onclick="navigateForward()">Forward →</button>
             <button class="btn btn-secondary btn-sm" onclick="signOutUser()">🚪 Sign Out</button>
           </div>
         </div>
-<!-- ... existing code ... -->
+
+        <div id="hud-pills-row" class="hud-pills">
+          <span id="stat-streak" class="pill amber">🔥 Streak: 4 days</span>
+          <span id="stat-hintless-streak" class="pill purple">🔥 Hintless Streak: 0</span>
+          <span id="stat-accuracy" class="pill green">🎯 Accuracy: --</span>
+        </div>
+      </header>
+
+      <div id="learner-control-bar" class="control-bar hidden">
+        <div id="band-selector-group" class="control-group">
+          <span class="control-label">🎯 Learner Band:</span>
+          <select id="band-select" onchange="changeBand(this.value)">
+            <option value="eal-foundation">Level 1 — Foundation / EAL (BR–185 RIT)</option>
+            <option value="approaching-g4">Level 2 — Approaching G4 (186–196 RIT)</option>
+            <option value="core-g4" selected>Level 3 — On-Level G4 (197–209 RIT)</option>
+            <option value="stretch-g4">Level 4 — Stretch G4/5 (210+ RIT)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">♿ Accessibility:</span>
+          <button id="btn-dyslexia" class="toggle-chip" onclick="toggleDyslexia()">🔤 Dyslexia Friendly</button>
+          <button id="btn-eal" class="toggle-chip" onclick="toggleEal()">🌐 EAL Visual &amp; L1 Support</button>
+          <select id="l1-select" onchange="changeL1(this.value)" aria-label="Home Language">
+            <option value="zh" selected>Mandarin (简体中文)</option>
+            <option value="yue">Cantonese (粵語)</option>
+            <option value="tl">Tagalog</option>
+            <option value="ur">Urdu (اردو)</option>
+          </select>
+        </div>
+      </div>
+
       <nav class="nav-tabs">
         <button class="tab-btn active" data-tab="hub" onclick="switchTab('hub')">🌟 Today's Reading Plan</button>
         <button id="tab-btn-teacher" class="tab-btn hidden" data-tab="teacher" onclick="switchTab('teacher')">📊 Teacher Analytics &amp; Roster</button>
       </nav>
 
       <!-- TAB 1: TODAY'S READING PLAN -->
-<!-- ... existing code ... -->
-  <script src="data.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+      <section id="tab-hub" class="tab-panel">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div>
+              <h2 style="margin:0 0 4px;">🌟 Today's Reading Plan</h2>
+              <p style="margin:0; color:var(--muted); font-size:0.95rem;">
+                Do your activities in order, complete the Reading Log at the end, and then play games on the arcade page!
+              </p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <span id="daily-progress-pill" class="pill green">0 / 5 Completed</span>
+              <button id="btn-hub-arcade" class="btn btn-secondary btn-sm" onclick="handleArcadeTrigger()">🔒 Word Games Arcade</button>
+            </div>
+          </div>
+
+          <div id="level-up-banner" class="hidden" style="margin-top:12px; padding:12px 14px; border-radius:14px; background:linear-gradient(135deg, #ecfdf5, #eff6ff); border:1.5px solid #6ee7b7; color:#065f46; font-weight:700; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span id="level-up-banner-text"></span>
+            <button class="btn btn-secondary btn-sm" onclick="dismissLevelUpBanner()">Got it!</button>
+          </div>
+
+          <div id="daily-plan-grid" class="daily-plan-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ACTIVE PASSAGE & DICTIONARY -->
+      <section id="tab-lab" class="tab-panel hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span id="quest-strand-badge" class="pill blue">Strand</span>
+                <span id="student-test-ready-badge" class="test-ready-badge hidden">📝 Test-Ready Mode (MAP AERO Conditions)</span>
+              </div>
+              <h2 id="quest-title" style="margin:6px 0 2px;">Passage Title</h2>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btn-visual-clues" class="toggle-chip hidden" onclick="toggleVisualClues()">🖼️ Visual Clues</button>
+              <button id="btn-read-aloud" class="btn btn-secondary btn-sm" onclick="toggleReadAloud()">🔊 Read Aloud</button>
+              <button id="btn-read-stop" class="btn btn-secondary btn-sm hidden" onclick="stopReadAloud()">⏹️ Stop</button>
+              <button class="btn btn-secondary btn-sm" onclick="toggleEvidenceHighlight()">🖍️ Highlight Clues</button>
+            </div>
+          </div>
+
+          <div id="eal-anchor-panel" class="eal-anchor-box hidden"></div>
+          <div id="passage-container" class="passage-box"></div>
+          <p style="margin:4px 0 0; font-size:0.83rem; color:var(--muted);">
+            💡 Tap any word in the passage to inspect its kid-friendly definition, prefix, root words (including 2-root compound words), and suffix.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <span id="question-counter" class="pill blue">Question 1 of 3</span>
+              <button id="btn-strategy-hint" class="btn-hint-optin" onclick="revealStrategyHint()">💡 Strategy Hint</button>
+            </div>
+            <h3 id="question-stem" style="margin:0 0 12px; font-size:1.08rem;">Question stem loading...</h3>
+            <div id="strategy-hint-box" class="strategy-hint-callout hidden"></div>
+            <div id="options-container"></div>
+            <div id="feedback-box" class="hidden" style="border-radius:12px; padding:12px 14px; margin-top:10px; font-size:0.92rem;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px;">
+              <button id="btn-prev-q" class="btn btn-secondary" onclick="changeQuestion(-1)">← Previous</button>
+              <button id="btn-next-q" class="btn btn-primary" onclick="changeQuestion(1)">Next Question →</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 6px;">🔍 Kid's Dictionary &amp; Root Word Detective</h3>
+            <p style="margin:0 0 10px; color:var(--muted); font-size:0.86rem;">
+              Tap any word above or type a word below to inspect its dictionary definition, prefix, root words, and suffix.
+            </p>
+            <div style="display:flex; gap:8px;">
+              <input id="dict-search-input" type="text" placeholder="e.g. promised, storybooks, unfamiliar..." style="flex:1;" onkeydown="if(event.key==='Enter') lookupDictionaryWord(this.value)" />
+              <button class="btn btn-primary btn-sm" onclick="lookupDictionaryWord(document.getElementById('dict-search-input').value)">Look Up</button>
+            </div>
+            <div id="dict-quick-chips" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"></div>
+            <div id="dict-result-box" style="margin-top:12px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: READING LOG & CLASS WALL -->
+      <section id="tab-log" class="tab-panel hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h2 style="margin:0 0 8px;">✍️ Daily Reading Log</h2>
+            <div id="book-hook-guide-box" style="background:#fffbeb; border:1.5px solid #fde68a; border-radius:14px; padding:12px 14px; margin-bottom:14px;"></div>
+
+            <div style="margin-bottom:10px;">
+              <label for="book-title" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">📖 Book Title</label>
+              <input id="book-title" type="text" placeholder="e.g., The Wild Robot" style="width:100%;" />
+            </div>
+
+            <div class="grid-2" style="gap:10px; margin-bottom:10px;">
+              <div>
+                <label for="book-section" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">🔖 Part or Pages Read Today</label>
+                <input id="book-section" type="text" placeholder="e.g., Chapter 3 (pp. 18–26)" style="width:100%;" />
+              </div>
+              <div>
+                <label for="book-mins" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">⏱️ Minutes Read</label>
+                <input id="book-mins" type="number" min="5" max="120" value="15" style="width:100%;" />
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label id="book-hook-label" for="book-hook" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">
+                💬 Quick Summary or Book Hook (NO SPOILERS!)
+              </label>
+              <textarea id="book-hook" rows="3" placeholder="NO SPOILERS! Write 1–2 sentences about today's pages (quick summary or exciting moment) and optionally end with a question."></textarea>
+            </div>
+
+            <button class="btn btn-amber" style="width:100%;" onclick="submitBookHook()">📌 Post to Class Reading Wall (+15 mins)</button>
+            <p id="log-status-msg" style="margin:8px 0 0; font-size:0.88rem; font-weight:700; color:var(--accent);"></p>
+          </div>
+
+          <div class="card">
+            <h2 style="margin:0 0 4px;">🧱 Class Reading Wall</h2>
+            <p style="margin:0 0 12px; color:var(--muted); font-size:0.88rem;">
+              Examples from the beginning, middle, and end of books—always spoiler-free!
+            </p>
+            <div id="reading-wall-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: TEACHER ANALYTICS -->
+      <section id="tab-teacher" class="tab-panel hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+            <div>
+              <h2 style="margin:0 0 4px;">📊 MAP Reading 2–5 AERO Analytics &amp; Class Roster</h2>
+              <p style="margin:0; color:var(--muted); font-size:0.9rem;">
+                Classes <strong>4W</strong> (23) &amp; <strong>4S</strong> (24) • Tap column headers to sort or use filters below.
+              </p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button id="btn-test-ready-mode" class="toggle-chip" onclick="toggleTestReadyMode()">📝 Test-Ready Mode (No Emoji Clues): OFF</button>
+              <button class="btn btn-secondary btn-sm" onclick="window.print()">🖨️ Print QR Cards</button>
+              <button class="btn btn-secondary btn-sm" onclick="resetDemoState()">🔄 Reset Demo Progress</button>
+            </div>
+          </div>
+
+          <div id="teacher-kpi-grid" class="grid-3" style="margin-bottom:16px;"></div>
+
+          <div class="table-filter-bar">
+            <div>
+              <label for="filter-class-select" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">🏫 Class</label>
+              <select id="filter-class-select" style="width:100%;" onchange="setTeacherClassFilter(this.value)">
+                <option value="ALL">All Classes (4W &amp; 4S)</option>
+                <option value="4W">Class 4W (23)</option>
+                <option value="4S">Class 4S (24)</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-search-input" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">🔎 Search Name / Code</label>
+              <input id="filter-search-input" type="text" placeholder="Name or 4W01..." style="width:100%;" oninput="updateTeacherFilter('search', this.value)" />
+            </div>
+            <div>
+              <label for="filter-band-select" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">🎯 Reading Band</label>
+              <select id="filter-band-select" style="width:100%;" onchange="updateTeacherFilter('band', this.value)">
+                <option value="ALL">All Bands (4 Levels)</option>
+                <option value="eal-foundation">Lvl 1 • Foundation / EAL (≤185)</option>
+                <option value="approaching-g4">Lvl 2 • Approaching G4 (186–196)</option>
+                <option value="core-g4">Lvl 3 • On-Level G4 (197–209)</option>
+                <option value="stretch-g4">Lvl 4 • Stretch G4/5 (210+)</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-strand-select" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">🧭 Priority Strand</label>
+              <select id="filter-strand-select" style="width:100%;" onchange="updateTeacherFilter('strand', this.value)">
+                <option value="ALL">All Strands</option>
+                <option value="Informational Text">Informational Text</option>
+                <option value="Literature">Literature</option>
+                <option value="Vocabulary Use &amp; Functions">Vocabulary Use &amp; Functions</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-strategy-select" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">💡 95% Strategy Hint</label>
+              <select id="filter-strategy-select" style="width:100%;" onchange="updateTeacherFilter('strategy', this.value)">
+                <option value="ALL">All Strategies</option>
+                <option value="Making Inferences">Making Inferences</option>
+                <option value="Determining Importance">Determining Importance</option>
+                <option value="Summarizing">Summarizing</option>
+                <option value="Questioning">Questioning</option>
+                <option value="Visualizing">Visualizing</option>
+                <option value="Monitoring Comprehension">Monitoring Comprehension</option>
+                <option value="Connecting">Connecting</option>
+              </select>
+            </div>
+            <div>
+              <button class="btn btn-secondary" style="width:100%;" onclick="clearTeacherFilters()">🧹 Clear Filters</button>
+            </div>
+          </div>
+
+          <div id="teacher-strategy-summary" style="background:var(--surface-warm); border:1.5px solid #fde68a; border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:0.88rem; color:#78350f;"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="sortable-th" onclick="toggleRosterSort('name')">Student <span id="sort-ind-name">▲</span></th>
+                  <th class="sortable-th" onclick="toggleRosterSort('classId')">Class <span id="sort-ind-classId"></span></th>
+                  <th>Code</th>
+                  <th class="sortable-th" onclick="toggleRosterSort('rit')">MAP RIT <span id="sort-ind-rit"></span></th>
+                  <th class="sortable-th" onclick="toggleRosterSort('lit')">Lit / Info / Vocab</th>
+                  <th class="sortable-th" onclick="toggleRosterSort('band')">Band <span id="sort-ind-band"></span></th>
+                  <th class="sortable-th" onclick="toggleRosterSort('priorityStrand')">Priority Strand <span id="sort-ind-priorityStrand"></span></th>
+                  <th class="sortable-th" onclick="toggleRosterSort('hintsUsed')">Hints Used <span id="sort-ind-hintsUsed"></span></th>
+                  <th class="sortable-th" onclick="toggleRosterSort('hintlessStreak')">Streak <span id="sort-ind-hintlessStreak"></span></th>
+                  <th class="sortable-th" onclick="toggleRosterSort('progress')">Progress <span id="sort-ind-progress"></span></th>
+                  <th>Preview</th>
+                </tr>
+              </thead>
+              <tbody id="teacher-roster-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin:0 0 6px;">🤖 Automatic Adaptive Passage Engine</h3>
+            <p style="margin:0 0 12px; color:var(--muted); font-size:0.88rem;">
+              <strong>Zero teacher prep required.</strong> Whenever any student finishes all unread passages in a strand, ReadQuest automatically generates a brand-new, unseen passage and 3 MAP AERO questions (with 95% Process Strategy Hints) matched to their level and promotes students automatically when they master a band.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
+              <span class="pill green">🤖 Auto-Generator: Active (Never Runs Out)</span>
+              <span id="pool-count-pill" class="pill blue">Pool: 32 Passages (4 Tiers)</span>
+              <span id="auto-gen-count-pill" class="pill purple">Auto-Generated: 0</span>
+            </div>
+
+            <details style="border-top:1px solid var(--border); padding-top:12px;">
+              <summary style="cursor:pointer; font-weight:700; font-size:0.9rem; color:var(--muted);">
+                ➕ Optional: Add a Specific Custom Passage (Only if you want to)
+              </summary>
+              <div style="margin-top:10px;">
+                <div class="grid-2" style="gap:8px; margin-bottom:8px;">
+                  <select id="custom-area-select">
+                    <option value="lit-inference">Literature (Key Ideas &amp; Craft)</option>
+                    <option value="info-evidence">Informational Text (Evidence &amp; Features)</option>
+                    <option value="vocab-context">Vocabulary Use &amp; Functions</option>
+                    <option value="main-idea">Main Idea &amp; Author's Purpose</option>
+                  </select>
+                  <select id="custom-level-select">
+                    <option value="foundation">Lvl 1 • Foundation / EAL (≤185)</option>
+                    <option value="approaching">Lvl 2 • Approaching G4 (186–196)</option>
+                    <option value="standard" selected>Lvl 3 • On-Level G4 (197–209)</option>
+                    <option value="stretch">Lvl 4 • Stretch G4/5 (210+)</option>
+                  </select>
+                </div>
+                <input id="custom-passage-title" type="text" placeholder="Passage Title" style="width:100%; margin-bottom:8px;" />
+                <textarea id="custom-passage-text" rows="3" placeholder="Paste reading passage here..." style="margin-bottom:8px;"></textarea>
+                <input id="custom-q-stem" type="text" placeholder="Comprehension Question" style="width:100%; margin-bottom:8px;" />
+                <div class="grid-2" style="gap:8px; margin-bottom:8px;">
+                  <input id="custom-q-correct" type="text" placeholder="Correct Answer" />
+                  <input id="custom-q-wrong1" type="text" placeholder="Distractor 1" />
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="addCustomDailyPassage()">Add to Live Student Pool</button>
+                <p id="custom-passage-msg" style="margin:6px 0 0; font-size:0.84rem; font-weight:700; color:var(--accent);"></p>
+              </div>
+            </details>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 4px;">📱 Scannable Student QR Sign-In Cards</h3>
+            <p style="margin:0; color:var(--muted); font-size:0.86rem;">
+              Showing filtered class (<span id="qr-filter-label">All</span>). Scan on iPad to sign in directly.
+            </p>
+            <div id="qr-cards-grid" class="qr-grid"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================
+         3. WORD GAMES ARCADE PAGE
+         =================================================================== -->
+    <div id="word-games-page" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0 0 4px;">🎮 MAP AERO Word Games Arcade</h2>
+            <p style="margin:0; color:var(--muted); font-size:0.92rem;">
+              Build your Grade 4 vocabulary, root words, spelling patterns, and context clues!
+            </p>
+          </div>
+          <button class="btn btn-primary" onclick="closeWordGamesPage()">← Back to Reading Plan</button>
+        </div>
+      </div>
+
+      <div class="games-grid">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">🟩 ReadQuest Wordle</h3>
+            <button class="btn btn-secondary btn-sm" onclick="initWordleGame()">🔄 New</button>
+          </div>
+          <div class="game-how" id="wordle-clue">Clue loading...</div>
+          <div id="wordle-board" class="wordle-board"></div>
+          <div id="wordle-keyboard"></div>
+          <p id="wordle-status" style="text-align:center; font-weight:700; margin:8px 0 0;"></p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">🔎 Vocabulary Word Search</h3>
+            <button class="btn btn-secondary btn-sm" onclick="initWordSearchGame()">🔄 New</button>
+          </div>
+          <div class="game-how">Tap the <strong>first letter</strong> and then the <strong>last letter</strong> of each hidden AERO word below.</div>
+          <div id="ws-grid" class="ws-grid"></div>
+          <div id="ws-word-bank" style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-top:8px;"></div>
+          <p id="ws-status" style="text-align:center; font-weight:700; margin:8px 0 0;"></p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">🐝 Spelling Hive</h3>
+            <button class="btn btn-secondary btn-sm" onclick="initHiveGame()">🔄 New</button>
+          </div>
+          <div class="game-how">Make words (3+ letters) using the gold center letter!</div>
+          <div id="hive-current" style="text-align:center; font-size:1.3rem; font-weight:800; min-height:32px; letter-spacing:0.1em;"></div>
+          <div id="hive-letters" class="hive-letters"></div>
+          <div style="display:flex; gap:8px; justify-content:center;">
+            <button class="btn btn-secondary btn-sm" onclick="hiveBackspace()">⌫</button>
+            <button class="btn btn-primary btn-sm" onclick="submitHiveWord()">Check Word</button>
+          </div>
+          <p id="hive-status" style="text-align:center; font-weight:700; margin:8px 0 0;"></p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">🧩 Prefix, Root &amp; Suffix Builder</h3>
+            <button class="btn btn-secondary btn-sm" onclick="nextMorphemePuzzle()">🔄 Next</button>
+          </div>
+          <div class="game-how" id="morph-clue">Build the target word from its meaning!</div>
+          <div id="morph-options" style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;"></div>
+          <p id="morph-status" style="font-weight:700; margin:8px 0 0;"></p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">🔗 Shades of Meaning Connections</h3>
+            <button class="btn btn-secondary btn-sm" onclick="initConnGame()">🔄 Reset</button>
+          </div>
+          <div class="game-how">Pick <strong>4 related words</strong> that share a category or shade of meaning.</div>
+          <div id="conn-solved"></div>
+          <div id="conn-grid" class="conn-grid"></div>
+          <div style="display:flex; gap:8px; justify-content:center;">
+            <button class="btn btn-primary btn-sm" onclick="submitConnGuess()">Check Group</button>
+          </div>
+          <p id="conn-status" style="text-align:center; font-weight:700; margin:8px 0 0;"></p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">🕵️ Cloze Context Detective</h3>
+            <button class="btn btn-secondary btn-sm" onclick="nextClozePuzzle()">🔄 Next</button>
+          </div>
+          <div class="game-how" id="cloze-sentence">Fill in the missing Grade 4 vocabulary word!</div>
+          <div id="cloze-options" style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;"></div>
+          <p id="cloze-status" style="font-weight:700; margin:8px 0 0;"></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="arcade-gate-popover" class="arcade-popover hidden" role="dialog" aria-label="Arcade Unlock Checklist">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+        <strong style="font-size:0.95rem;">🔒 Earn Your Arcade Pass</strong>
+        <button class="btn btn-secondary btn-sm" style="min-height:30px; padding:2px 8px;" onclick="closeArcadePopover()">✕</button>
+      </div>
+      <p style="margin:0 0 8px; font-size:0.83rem; color:var(--muted);">
+        Complete both steps below to unlock the Word Games Arcade for today:
+      </p>
+      <div id="arcade-checklist-body"></div>
+      <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="closeArcadePopover(); switchTab('hub');">📖 Reading Plan</button>
+        <button class="btn btn-amber btn-sm" style="flex:1;" onclick="closeArcadePopover(); switchTab('log');">✍️ Reading Log</button>
+      </div>
+    </div>
+
+    <button id="fab-word-games" class="fab-games locked hidden" onclick="handleArcadeTrigger()">🔒 Word Games</button>
+  </div>
+
+  <script src="data.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
