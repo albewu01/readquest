@@ -461,24 +461,6 @@ function signInAsTeacher(passcode) {
   pullCloudData(null);
 }
 
-function signInAsTeacher(passcode) {
-  const msgEl = document.getElementById("gateway-teacher-msg");
-  const clean = (passcode || "").trim().toUpperCase();
-  if (clean && clean !== "4W-TEACH" && clean !== "4WTEACH" && clean !== "TEACHER") {
-    if (msgEl) msgEl.textContent = "Incorrect passcode. Use 4W-TEACH or Quick Demo Sign-In.";
-    return;
-  }
-  if (msgEl) msgEl.textContent = "";
-  state.role = "teacher";
-  state.activeTab = "teacher";
-  state.gamesPageOpen = false;
-  state.navHistory = [];
-  closeArcadePopover();
-  saveState();
-  renderAll();
-  scrollToTopNow();
-}
-
 function signOutUser() {
   stopReadAloud();
   state.role = null;
@@ -1178,7 +1160,13 @@ function renderActiveQuestion() {
     fb.classList.remove("hidden");
     fb.style.background = "#fef3c7";
     fb.style.color = "#92400e";
-    fb.innerHTML = `<strong>🔒 Almost there!</strong> ${state.passageGateNotice}`;
+    const scores = Array.isArray(state.currentAttemptCorrect) ? state.currentAttemptCorrect : [];
+    const firstFixIdx = scores.findIndex((v) => v !== true);
+    const jumpBtnHtml =
+      firstFixIdx >= 0 && firstFixIdx !== state.currentQuestionIdx
+        ? `<div style="margin-top:8px;"><button class="btn btn-amber btn-sm" onclick="jumpToQuestion(${firstFixIdx})">🔄 Go to Question ${firstFixIdx + 1} →</button></div>`
+        : "";
+    fb.innerHTML = `<strong>🔒 Almost there!</strong> ${state.passageGateNotice}${jumpBtnHtml}`;
   } else if (state.questionAnswered) {
     const isCorrect = state.selectedOptionIdx === q.answer;
     fb.classList.remove("hidden");
@@ -1205,6 +1193,17 @@ function retryCurrentQuestion() {
   state.selectedOptionIdx = null;
   state.questionAnswered = false;
   state.passageGateNotice = "";
+  renderActiveQuestion();
+}
+
+function jumpToQuestion(targetIdx) {
+  if (!state.activeQuest || !state.activeQuest.passage) return;
+  const maxIdx = state.activeQuest.passage.questions.length - 1;
+  state.currentQuestionIdx = Math.max(0, Math.min(targetIdx, maxIdx));
+  state.selectedOptionIdx = null;
+  state.questionAnswered = false;
+  state.passageGateNotice = "";
+  state.hintRevealedForCurrent = false;
   renderActiveQuestion();
 }
 
@@ -1252,13 +1251,27 @@ function changeQuestion(delta) {
   const nextIdx = state.currentQuestionIdx + delta;
   if (nextIdx < 0) return;
 
+  // Prevent accidentally skipping an unanswered question when moving forward
+  if (delta > 0 && nextIdx < p.questions.length) {
+    const scores = Array.isArray(state.currentAttemptCorrect) ? state.currentAttemptCorrect : [];
+    if (!state.questionAnswered && scores[state.currentQuestionIdx] === null) {
+      state.passageGateNotice = "Pick an answer for this question before moving to the next one!";
+      renderActiveQuestion();
+      return;
+    }
+  }
+
   if (nextIdx >= p.questions.length) {
     const scores = Array.isArray(state.currentAttemptCorrect) ? state.currentAttemptCorrect : [];
     const correctCount = scores.filter((v) => v === true).length;
     const requiredCorrect = Math.min(2, p.questions.length);
 
     if (correctCount < requiredCorrect) {
-      state.passageGateNotice = `You got ${correctCount} out of ${p.questions.length} accurate so far. Re-read the passage and answer at least ${requiredCorrect} out of ${p.questions.length} questions accurately to complete this activity and earn your Arcade Pass!`;
+      const missedNums = p.questions
+        .map((_, i) => (scores[i] !== true ? `Q${i + 1}` : null))
+        .filter(Boolean)
+        .join(", ");
+      state.passageGateNotice = `You got ${correctCount} out of ${p.questions.length} accurate so far (${missedNums} still need a correct answer). Re-read the passage and answer at least ${requiredCorrect} out of ${p.questions.length} accurately to finish!`;
       renderActiveQuestion();
       return;
     }
