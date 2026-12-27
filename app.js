@@ -38,6 +38,7 @@ function buildStudentSyncPayload(stu) {
     qualityHookSubmitted: !!stu.qualityHookSubmitted,
     arcadeUnlocked: !!stu.arcadeUnlocked,
     arcadeSeen: stu.arcadeSeen || { wordle: [], wordsearch: [], hive: [], morpheme: [], connections: [], cloze: [] },
+    arcadeIteration: stu.arcadeIteration || { wordle: 1, wordsearch: 1, hive: 1, morpheme: 1, connections: 1, cloze: 1 },
     questionsAnswered: stu.questionsAnswered || 0,
     questionsCorrect: stu.questionsCorrect || 0,
     hintsUsed: stu.hintsUsed || 0,
@@ -111,6 +112,12 @@ function applyCloudStudentProgress(remoteStu) {
     Object.keys(localStu.arcadeSeen).forEach((k) => {
       const rArr = Array.isArray(remoteStu.arcadeSeen[k]) ? remoteStu.arcadeSeen[k] : [];
       localStu.arcadeSeen[k] = [...new Set([...(localStu.arcadeSeen[k] || []), ...rArr])];
+    });
+  }
+
+  if (remoteStu.arcadeIteration && typeof remoteStu.arcadeIteration === "object") {
+    Object.keys(localStu.arcadeIteration).forEach((k) => {
+      localStu.arcadeIteration[k] = Math.max(localStu.arcadeIteration[k] || 1, Number(remoteStu.arcadeIteration[k]) || 1);
     });
   }
 
@@ -248,6 +255,7 @@ function loadInitialState() {
     activeTab: "hub",
     gamesPageOpen: false,
     navHistory: [],
+    navForwardHistory: [],
     roster: buildInitialRoster(),
     dailyAreas: INITIAL_DAILY_AREAS,
     wallLogs: INITIAL_WALL_LOGS,
@@ -306,6 +314,9 @@ function ensureStudentSafeguardFields(stu) {
   if (typeof stu.hintlessStreak !== "number") stu.hintlessStreak = 0;
   if (!stu.arcadeSeen || typeof stu.arcadeSeen !== "object") {
     stu.arcadeSeen = { wordle: [], wordsearch: [], hive: [], morpheme: [], connections: [], cloze: [] };
+  }
+  if (!stu.arcadeIteration || typeof stu.arcadeIteration !== "object") {
+    stu.arcadeIteration = { wordle: 1, wordsearch: 1, hive: 1, morpheme: 1, connections: 1, cloze: 1 };
   }
 }
 
@@ -436,6 +447,7 @@ function signInAsStudent(studentId) {
   state.activeTab = "hub";
   state.gamesPageOpen = false;
   state.navHistory = [];
+  state.navForwardHistory = [];
   closeArcadePopover();
   saveState();
   renderAll();
@@ -455,6 +467,7 @@ function signInAsTeacher(passcode) {
   state.activeTab = "teacher";
   state.gamesPageOpen = false;
   state.navHistory = [];
+  state.navForwardHistory = [];
   closeArcadePopover();
   saveState();
   renderAll();
@@ -467,6 +480,7 @@ function signOutUser() {
   state.role = null;
   state.gamesPageOpen = false;
   state.navHistory = [];
+  state.navForwardHistory = [];
   closeArcadePopover();
   saveState();
   renderAll();
@@ -474,12 +488,20 @@ function signOutUser() {
 }
 
 function updateBackButtonVisibility() {
-  const btn = document.getElementById("btn-nav-back");
-  if (!btn) return;
-  btn.classList.toggle("hidden", state.navHistory.length === 0);
+  const backBtn = document.getElementById("btn-nav-back");
+  if (backBtn) {
+    backBtn.classList.toggle("hidden", !Array.isArray(state.navHistory) || state.navHistory.length === 0);
+  }
+  const fwdBtn = document.getElementById("btn-nav-forward");
+  if (fwdBtn) {
+    fwdBtn.classList.toggle("hidden", !Array.isArray(state.navForwardHistory) || state.navForwardHistory.length === 0);
+  }
 }
 
 function navigateBack() {
+  if (!Array.isArray(state.navHistory) || state.navHistory.length === 0) return;
+  if (!Array.isArray(state.navForwardHistory)) state.navForwardHistory = [];
+  state.navForwardHistory.push({ activeTab: state.activeTab, gamesPageOpen: state.gamesPageOpen });
   const prev = state.navHistory.pop();
   if (!prev) return;
   state.gamesPageOpen = !!prev.gamesPageOpen;
@@ -487,15 +509,37 @@ function navigateBack() {
   document.getElementById("active-workspace").classList.toggle("hidden", state.gamesPageOpen);
   if (!state.gamesPageOpen) {
     switchTab(prev.activeTab || "hub", true);
+  } else {
+    updateBackButtonVisibility();
+    saveState();
   }
-  updateBackButtonVisibility();
+  scrollToTopNow();
+}
+
+function navigateForward() {
+  if (!Array.isArray(state.navForwardHistory) || state.navForwardHistory.length === 0) return;
+  if (!Array.isArray(state.navHistory)) state.navHistory = [];
+  state.navHistory.push({ activeTab: state.activeTab, gamesPageOpen: state.gamesPageOpen });
+  const next = state.navForwardHistory.pop();
+  if (!next) return;
+  state.gamesPageOpen = !!next.gamesPageOpen;
+  document.getElementById("word-games-page").classList.toggle("hidden", !state.gamesPageOpen);
+  document.getElementById("active-workspace").classList.toggle("hidden", state.gamesPageOpen);
+  if (!state.gamesPageOpen) {
+    switchTab(next.activeTab || "hub", true);
+  } else {
+    updateBackButtonVisibility();
+    saveState();
+  }
   scrollToTopNow();
 }
 
 function switchTab(tabName, skipHistory) {
   if (tabName !== "lab") stopReadAloud();
   if (!skipHistory && state.activeTab && state.activeTab !== tabName) {
+    if (!Array.isArray(state.navHistory)) state.navHistory = [];
     state.navHistory.push({ activeTab: state.activeTab, gamesPageOpen: state.gamesPageOpen });
+    state.navForwardHistory = [];
   }
   state.activeTab = tabName;
   document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -1310,6 +1354,13 @@ function changeQuestion(delta) {
         stu.seenPassageTitles.push(p.title);
       }
       stu.activityBestScores[state.activeQuest.areaId] = Math.max(
+        stu.activityBestScores[state.activeQuest.areaId] || 0,
+        correctCount
+      );
+      stu.passedDailyPassage = true;
+      updateStudentArcadeUnlock(stu);
+      stu.readingMinutes = (stu.readingMinutes || 15) + 5;
+
       // Automatic Mastery Level-Up across all 4 reading bands
       if (stu.band !== "stretch-g4") {
         const acc = stu.questionsAnswered > 0 ? stu.questionsCorrect / stu.questionsAnswered : 0;
@@ -2478,7 +2529,7 @@ function addCustomDailyPassage() {
 }
 
 /* =====================================================================
-   11. WORD GAMES ARCADE (6 GAMES — NON-REPEATING PER STUDENT)
+   11. WORD GAMES ARCADE (6 GAMES — AUTO-REGENERATING ITERATIONS PER STUDENT)
    ===================================================================== */
 function getArcadeSeenList(gameKey) {
   const stu = getCurrentStudent();
@@ -2486,6 +2537,14 @@ function getArcadeSeenList(gameKey) {
   ensureStudentSafeguardFields(stu);
   if (!Array.isArray(stu.arcadeSeen[gameKey])) stu.arcadeSeen[gameKey] = [];
   return stu.arcadeSeen[gameKey];
+}
+
+function getArcadeIteration(gameKey) {
+  const stu = getCurrentStudent();
+  if (!stu) return 1;
+  ensureStudentSafeguardFields(stu);
+  if (!stu.arcadeIteration[gameKey]) stu.arcadeIteration[gameKey] = 1;
+  return stu.arcadeIteration[gameKey];
 }
 
 function markArcadeItemSeen(gameKey, itemId) {
@@ -2500,23 +2559,14 @@ function markArcadeItemSeen(gameKey, itemId) {
   }
 }
 
-function pickUnseenArcadeIndex(gameKey, poolLength, currentIdx) {
-  const seen = getArcadeSeenList(gameKey);
-  let unseen = [];
-  for (let i = 0; i < poolLength; i++) {
-    if (!seen.includes(i) && i !== currentIdx) unseen.push(i);
-  }
-  if (unseen.length === 0) {
-    // Student completed the full pool—reset cycle while avoiding immediate repeat
-    const stu = getCurrentStudent();
-    if (stu && stu.arcadeSeen) stu.arcadeSeen[gameKey] = [];
-    saveState();
-    for (let i = 0; i < poolLength; i++) {
-      if (i !== currentIdx) unseen.push(i);
-    }
-  }
-  if (unseen.length === 0) return 0;
-  return unseen[Math.floor(Math.random() * unseen.length)];
+function advanceArcadeIteration(gameKey) {
+  const stu = getCurrentStudent();
+  if (!stu) return 2;
+  ensureStudentSafeguardFields(stu);
+  stu.arcadeIteration[gameKey] = (stu.arcadeIteration[gameKey] || 1) + 1;
+  saveState();
+  queueStudentCloudSync(stu);
+  return stu.arcadeIteration[gameKey];
 }
 
 function shuffleArray(arr) {
@@ -2528,7 +2578,7 @@ function shuffleArray(arr) {
   return copy;
 }
 
-/* --- GAME 1: READQUEST WORDLE (18 AERO WORDS, NO REPEATS) --- */
+/* --- GAME 1: READQUEST WORDLE (STARTER + AUTO-REGENERATED 5-LETTER POOL) --- */
 const WORDLE_WORDS = [
   { word: "THEME", clue: "📖 Literature: The big message or lesson an author shares in a story." },
   { word: "INFER", clue: "🔎 Reading: Combining text clues with what you know to figure something out." },
@@ -2550,13 +2600,70 @@ const WORDLE_WORDS = [
   { word: "MORAL", clue: "🌟 Literature: A lesson about right and wrong taught by a story." }
 ];
 
-let wordleState = { idx: -1, target: "THEME", clue: "", guesses: [], current: "", done: false };
+const WORDLE_EXPANSION_WORDS = [
+  { word: "SOLAR", clue: "☀️ Science: Relating to energy or light that comes from the sun." },
+  { word: "TIDAL", clue: "🌊 Science: Caused by the regular rising and falling of ocean tides." },
+  { word: "RADAR", clue: "📡 Weather: A system that uses radio waves to track approaching rainstorms." },
+  { word: "FERNS", clue: "🌿 Nature: Green leafy plants that grow in shaded, damp forest trails." },
+  { word: "SURGE", clue: "🌊 Weather: A sudden, powerful forward rush of ocean water or wind." },
+  { word: "SONIC", clue: "🔊 Science: Having to do with sound or the speed of sound." },
+  { word: "SCOFF", clue: "💬 Literature: To speak about something in a mocking or dismissive way." },
+  { word: "FERRY", clue: "⛴️ Harbour: A boat that carries passengers back and forth across water." },
+  { word: "KAYAK", clue: "🛶 Harbour: A narrow boat moved through water with a double-bladed paddle." },
+  { word: "TRUNK", clue: "🐘 Nature: An elephant's long, flexible nose or the main stem of a tree." },
+  { word: "ROOTS", clue: "🌱 Plants: Underground plant parts that hold soil and drink water." },
+  { word: "BLOOM", clue: "🌸 Nature: When a flower opens its petals in spring or summer." },
+  { word: "CRAFT", clue: "🛠️ Literature: Skillful techniques an author uses to shape a story." },
+  { word: "HUMOR", clue: "😄 Literature: Funny or amusing qualities in a story or poem." },
+  { word: "IRONY", clue: "🎭 Stretch ELA: When the outcome is the opposite of what was expected." },
+  { word: "PIVOT", clue: "🔄 Story: A turning point where a plot or character changes direction." },
+  { word: "VIVID", clue: "🎨 Writing: Producing clear, bright, lifelike pictures in a reader's mind." },
+  { word: "LOGIC", clue: "🧠 Reasoning: Clear, sensible thinking supported by facts and evidence." },
+  { word: "PROOF", clue: "🔍 Evidence: Facts or details from a text that show a claim is true." },
+  { word: "TITLE", clue: "📖 Text Feature: The name of a book, chapter, or article." },
+  { word: "CHART", clue: "📊 Text Feature: A visual table or graph that organizes information." },
+  { word: "ATLAS", clue: "🗺️ Reference: A book of maps showing countries, rivers, and landforms." },
+  { word: "RHYME", clue: "🎶 Poetry: Words that end with the same sound, like 'bright' and 'night'." },
+  { word: "METER", clue: "📏 Poetry / Root: A rhythmic beat in poetry, or the Greek root meaning 'measure'." }
+];
+
+function getWordlePool() {
+  const map = new Map();
+  WORDLE_WORDS.forEach((item) => map.set(item.word, item));
+  WORDLE_EXPANSION_WORDS.forEach((item) => {
+    if (!map.has(item.word)) map.set(item.word, item);
+  });
+  // Also auto-mine any 5-letter words from CHILDRENS_DICTIONARY
+  if (typeof CHILDRENS_DICTIONARY === "object") {
+    Object.entries(CHILDRENS_DICTIONARY).forEach(([k, v]) => {
+      const upper = k.toUpperCase();
+      if (/^[A-Z]{5}$/.test(upper) && !map.has(upper) && v && v.def) {
+        map.set(upper, { word: upper, clue: `📖 Dictionary (${v.pos || "word"}): ${v.def}` });
+      }
+    });
+  }
+  return Array.from(map.values());
+}
+
+let wordleState = { id: "", target: "THEME", clue: "", guesses: [], current: "", done: false, iter: 1 };
 
 function initWordleGame() {
-  const nextIdx = pickUnseenArcadeIndex("wordle", WORDLE_WORDS.length, wordleState.idx);
-  const pick = WORDLE_WORDS[nextIdx];
-  wordleState = { idx: nextIdx, target: pick.word, clue: pick.clue, guesses: [], current: "", done: false };
-  document.getElementById("wordle-clue").textContent = pick.clue;
+  const pool = getWordlePool();
+  const seen = getArcadeSeenList("wordle");
+  let unseen = pool.filter((item) => !seen.includes(item.word) && item.word !== wordleState.target);
+  let iter = getArcadeIteration("wordle");
+
+  if (unseen.length === 0) {
+    // Exhausted all words -> auto-regenerate into a brand-new Mastery Iteration
+    const stu = getCurrentStudent();
+    if (stu && stu.arcadeSeen) stu.arcadeSeen.wordle = [];
+    iter = advanceArcadeIteration("wordle");
+    unseen = pool.filter((item) => item.word !== wordleState.target);
+  }
+
+  const pick = unseen[Math.floor(Math.random() * unseen.length)] || pool[0];
+  wordleState = { id: pick.word, target: pick.word, clue: pick.clue, guesses: [], current: "", done: false, iter };
+  document.getElementById("wordle-clue").textContent = `${pick.clue}${iter > 1 ? ` (Iteration ${iter})` : ""}`;
   document.getElementById("wordle-status").textContent = "";
   renderWordle();
 }
@@ -2607,14 +2714,15 @@ function handleWordleKey(key) {
   } else if (key === "ENTER") {
     if (wordleState.current.length !== 5) return;
     wordleState.guesses.push(wordleState.current);
+    const total = getWordlePool().length;
     if (wordleState.current === wordleState.target) {
       wordleState.done = true;
-      markArcadeItemSeen("wordle", wordleState.idx);
+      markArcadeItemSeen("wordle", wordleState.id);
       const count = getArcadeSeenList("wordle").length;
-      document.getElementById("wordle-status").textContent = `🎉 Solved ${wordleState.target}! (${count}/${WORDLE_WORDS.length} words) Tap 🔄 New for a fresh word!`;
+      document.getElementById("wordle-status").textContent = `🎉 Solved ${wordleState.target}! (${count}/${total} • Iter ${wordleState.iter}) Tap 🔄 New!`;
     } else if (wordleState.guesses.length >= 6) {
       wordleState.done = true;
-      markArcadeItemSeen("wordle", wordleState.idx);
+      markArcadeItemSeen("wordle", wordleState.id);
       document.getElementById("wordle-status").textContent = `Word was ${wordleState.target}. Tap 🔄 New to try a fresh one!`;
     }
     wordleState.current = "";
@@ -2624,32 +2732,65 @@ function handleWordleKey(key) {
   renderWordle();
 }
 
-/* --- GAME 2: VOCABULARY WORD SEARCH (6 THEMED SETS + RANDOMIZED DIRECTIONS) --- */
+/* --- GAME 2: VOCABULARY WORD SEARCH (AUTO-GENERATES FRESH BOARDS ON EXHAUSTION) --- */
 const WS_SETS = [
-  { label: "Story Elements", words: ["INFER", "THEME", "PLOT", "TRAIT", "GENRE", "SIMILE"] },
-  { label: "Text Features", words: ["CAPTION", "INDEX", "LEGEND", "CHART", "HEADING", "MAP"] },
-  { label: "Word Parts", words: ["PREFIX", "SUFFIX", "ROOT", "CLUE", "CONTEXT", "MEANING"] },
-  { label: "Science & Nature", words: ["KELP", "TIDAL", "MANGROVE", "SOLAR", "NECTAR", "RADAR"] },
-  { label: "Reading Strategies", words: ["CONNECT", "SUMMARY", "PREDICT", "VISUAL", "ASK", "MONITOR"] },
-  { label: "Character Traits", words: ["BRAVE", "PATIENT", "CALM", "HONEST", "CLEVER", "LOYAL"] }
+  { id: "ws-0", label: "Story Elements", words: ["INFER", "THEME", "PLOT", "TRAIT", "GENRE", "SIMILE"] },
+  { id: "ws-1", label: "Text Features", words: ["CAPTION", "INDEX", "LEGEND", "CHART", "HEADING", "MAP"] },
+  { id: "ws-2", label: "Word Parts", words: ["PREFIX", "SUFFIX", "ROOT", "CLUE", "CONTEXT", "MEANING"] },
+  { id: "ws-3", label: "Science & Nature", words: ["KELP", "TIDAL", "MANGROVE", "SOLAR", "NECTAR", "RADAR"] },
+  { id: "ws-4", label: "Reading Strategies", words: ["CONNECT", "SUMMARY", "PREDICT", "VISUAL", "ASK", "MONITOR"] },
+  { id: "ws-5", label: "Character Traits", words: ["BRAVE", "PATIENT", "CALM", "HONEST", "CLEVER", "LOYAL"] }
 ];
-let wsState = { setIdx: -1, words: [], grid: [], placed: [], found: [], startCell: null };
+
+function generateDynamicWordSearchSet(iterNum) {
+  const candidates = new Set();
+  if (typeof CHILDRENS_DICTIONARY === "object") {
+    Object.keys(CHILDRENS_DICTIONARY).forEach((w) => {
+      const up = w.toUpperCase();
+      if (/^[A-Z]{4,8}$/.test(up)) candidates.add(up);
+    });
+  }
+  if (typeof COMMON_ROOT_WORDS === "object") {
+    Object.keys(COMMON_ROOT_WORDS).forEach((w) => {
+      const up = w.toUpperCase();
+      if (/^[A-Z]{4,8}$/.test(up)) candidates.add(up);
+    });
+  }
+  const picked = shuffleArray(Array.from(candidates)).slice(0, 6);
+  return {
+    id: `ws-auto-${iterNum}-${Date.now().toString().slice(-4)}`,
+    label: `Auto-Generated Mix #${iterNum}`,
+    words: picked.length >= 4 ? picked : ["LANTERN", "BREEZE", "HARBOUR", "COMPASS", "VESSEL", "GARDEN"]
+  };
+}
+
+let wsState = { setId: "", label: "", words: [], grid: [], placed: [], found: [], startCell: null };
 
 function initWordSearchGame() {
-  const nextIdx = pickUnseenArcadeIndex("wordsearch", WS_SETS.length, wsState.setIdx);
-  const chosenSet = WS_SETS[nextIdx];
+  const seen = getArcadeSeenList("wordsearch");
+  const unseenStarter = WS_SETS.filter((s) => !seen.includes(s.id) && s.id !== wsState.setId);
+  let chosenSet;
+
+  if (unseenStarter.length > 0) {
+    chosenSet = unseenStarter[Math.floor(Math.random() * unseenStarter.length)];
+  } else {
+    // All starter themes exhausted -> auto-generate a brand-new vocabulary board!
+    const nextIter = advanceArcadeIteration("wordsearch");
+    chosenSet = generateDynamicWordSearchSet(nextIter);
+  }
+
   const size = 10;
   const grid = Array.from({ length: size }, () => Array(size).fill(""));
   const placed = [];
   const dirs = [
-    [0, 1],  // horizontal
-    [1, 0],  // vertical
-    [1, 1]   // diagonal down-right
+    [0, 1],
+    [1, 0],
+    [1, 1]
   ];
 
   chosenSet.words.forEach((word) => {
     let success = false;
-    for (let attempt = 0; attempt < 80 && !success; attempt++) {
+    for (let attempt = 0; attempt < 90 && !success; attempt++) {
       const [dr, dc] = dirs[Math.floor(Math.random() * dirs.length)];
       const maxR = dr === 0 ? size - 1 : size - word.length;
       const maxC = dc === 0 ? size - 1 : size - word.length;
@@ -2683,7 +2824,7 @@ function initWordSearchGame() {
     }
   }
 
-  wsState = { setIdx: nextIdx, words: placed.map((p) => p.word), grid, placed, found: [], startCell: null };
+  wsState = { setId: chosenSet.id, label: chosenSet.label, words: placed.map((p) => p.word), grid, placed, found: [], startCell: null };
   document.getElementById("ws-status").textContent = `Theme: ${chosenSet.label}`;
   renderWordSearch();
 }
@@ -2740,8 +2881,8 @@ function tapWsCell(r, c) {
   if (match && !wsState.found.includes(match.word)) {
     wsState.found.push(match.word);
     if (wsState.found.length === wsState.words.length) {
-      markArcadeItemSeen("wordsearch", wsState.setIdx);
-      document.getElementById("ws-status").textContent = "🎉 Board complete! Tap 🔄 New for a brand-new theme!";
+      markArcadeItemSeen("wordsearch", wsState.setId);
+      document.getElementById("ws-status").textContent = "🎉 Board complete! Tap 🔄 New for a brand-new board!";
     } else {
       document.getElementById("ws-status").textContent = `✅ Found ${match.word}! (${wsState.found.length}/${wsState.words.length})`;
     }
@@ -2749,29 +2890,127 @@ function tapWsCell(r, c) {
   renderWordSearch();
 }
 
-/* --- GAME 3: SPELLING HIVE (8 HONEYCOMB SETS, NO REPEATS) --- */
+/* --- GAME 3: SPELLING HIVE (8 STARTER + AUTO-GENERATED 7-LETTER HONEYCOMBS) --- */
 const HIVE_SETS = [
-  { center: "R", outer: ["E", "A", "D", "S", "T", "M"], valid: ["READ", "READS", "STAR", "STARE", "STREAM", "MASTER", "DARE", "RATE", "DEAR", "NEAR", "REST", "TEAM", "SMART", "DREAM", "TRADE", "TREAD", "RED", "EAR", "ARE", "ART"] },
-  { center: "L", outer: ["C", "U", "E", "S", "P", "O"], valid: ["CLUE", "CLUES", "CLOSE", "PULSE", "SLOPE", "POLE", "SOLE", "LOOP", "POOL", "COOL", "PLUS", "PULL", "SLIP", "SPELL", "SELL", "CELL", "LOUSE"] },
-  { center: "T", outer: ["S", "O", "R", "I", "E", "N"], valid: ["STORY", "STONE", "STORE", "TONE", "NOTE", "NOTES", "REST", "NEST", "SORT", "TORN", "SENT", "RENT", "TENT", "TIRE", "SITE", "TRIO", "INTO", "TEN", "TIN", "TON"] },
-  { center: "A", outer: ["P", "L", "N", "T", "E", "S"], valid: ["PLANT", "PLANTS", "PLANET", "PLANE", "PLATE", "SLATE", "STALE", "LEAST", "TALE", "TALES", "PALE", "LATE", "LANE", "PLAN", "SNAP", "SLAP", "LAST", "PAST", "EAST", "SEAT", "NEAT", "ANT", "PAN", "TAP"] },
-  { center: "I", outer: ["W", "N", "D", "S", "O", "R"], valid: ["WIND", "WINDS", "WORD", "WORDS", "IRON", "RING", "DRIP", "RIND", "SWORD", "INWARD", "WIN", "DIN", "SIN", "RID", "SIR", "SWORN"] },
-  { center: "O", outer: ["B", "K", "S", "H", "E", "L"], valid: ["BOOK", "BOOKS", "LOOK", "LOOKS", "HOOK", "HOOKS", "SHOOK", "SHOE", "HOLE", "SOLE", "BOLD", "LOSE", "HOSE", "HERO", "BOBS", "LOB"] },
-  { center: "E", outer: ["G", "R", "N", "D", "A", "I"], valid: ["READ", "GRADE", "GRAIN", "GRAND", "GARDEN", "DANGER", "ANGER", "RANGE", "NEAR", "DEAR", "GEAR", "DARE", "RIDE", "RAGE", "AGE", "EAR", "RED", "END", "DEN"] },
-  { center: "C", outer: ["H", "A", "R", "T", "S", "E"], valid: ["CHART", "CHARTS", "CRAFT", "CHASE", "CHEAT", "TEACH", "REACH", "SEARCH", "ARCH", "EACH", "CARE", "CASE", "CAST", "CASH", "CHAT", "RACE", "SCAR", "ACRE", "CAT", "CAR", "ACE"] }
+  { id: "h-0", center: "R", outer: ["E", "A", "D", "S", "T", "M"], valid: ["READ", "READS", "STAR", "STARE", "STREAM", "MASTER", "DARE", "RATE", "DEAR", "NEAR", "REST", "TEAM", "SMART", "DREAM", "TRADE", "TREAD", "RED", "EAR", "ARE", "ART"] },
+  { id: "h-1", center: "L", outer: ["C", "U", "E", "S", "P", "O"], valid: ["CLUE", "CLUES", "CLOSE", "PULSE", "SLOPE", "POLE", "SOLE", "LOOP", "POOL", "COOL", "PLUS", "PULL", "SLIP", "SPELL", "SELL", "CELL"] },
+  { id: "h-2", center: "T", outer: ["S", "O", "R", "I", "E", "N"], valid: ["STORY", "STONE", "STORE", "TONE", "NOTE", "NOTES", "REST", "NEST", "SORT", "TORN", "SENT", "RENT", "TENT", "TIRE", "SITE", "TRIO", "INTO", "TEN", "TIN", "TON"] },
+  { id: "h-3", center: "A", outer: ["P", "L", "N", "T", "E", "S"], valid: ["PLANT", "PLANTS", "PLANET", "PLANE", "PLATE", "SLATE", "STALE", "LEAST", "TALE", "TALES", "PALE", "LATE", "LANE", "PLAN", "SNAP", "SLAP", "LAST", "PAST", "EAST", "SEAT", "NEAT", "ANT", "PAN", "TAP"] },
+  { id: "h-4", center: "I", outer: ["W", "N", "D", "S", "O", "R"], valid: ["WIND", "WINDS", "WORD", "WORDS", "IRON", "RING", "DRIP", "RIND", "SWORD", "INWARD", "WIN", "DIN", "SIN", "RID", "SIR", "SWORN"] },
+  { id: "h-5", center: "O", outer: ["B", "K", "S", "H", "E", "L"], valid: ["BOOK", "BOOKS", "LOOK", "LOOKS", "HOOK", "HOOKS", "SHOOK", "SHOE", "HOLE", "SOLE", "BOLD", "LOSE", "HOSE", "HERO", "LOB"] },
+  { id: "h-6", center: "E", outer: ["G", "R", "N", "D", "A", "I"], valid: ["READ", "GRADE", "GRAIN", "GRAND", "GARDEN", "DANGER", "ANGER", "RANGE", "NEAR", "DEAR", "GEAR", "DARE", "RIDE", "RAGE", "AGE", "EAR", "RED", "END", "DEN"] },
+  { id: "h-7", center: "C", outer: ["H", "A", "R", "T", "S", "E"], valid: ["CHART", "CHARTS", "CRAFT", "CHASE", "CHEAT", "TEACH", "REACH", "SEARCH", "ARCH", "EACH", "CARE", "CASE", "CAST", "CASH", "CHAT", "RACE", "SCAR", "ACRE", "CAT", "CAR", "ACE"] }
 ];
-let hiveState = { setIdx: -1, word: "", found: [] };
+
+const HIVE_WORD_BANK = [
+  "ABLE","ACRE","ACT","ACTS","AGE","AIR","AIRS","ALE","ALL","AND","ANT","APE","ARC","ARE","ARM","ART","ASH","ASK","ATE",
+  "BACK","BAD","BAG","BAKE","BALL","BAND","BANK","BARK","BARN","BASE","BATH","BEAD","BEAM","BEAN","BEAR","BEAT","BED","BEE","BELL","BELT","BEND","BEST","BET","BIG","BIKE","BILL","BIN","BIRD","BIT","BITE","BOAT","BODY","BOLD","BOLT","BONE","BOOK","BOOM","BOOT","BORN","BOSS","BOTH","BOW","BOX","BOY","BRAVE","BREAD","BREAK","BRICK","BRIGHT","BRING","BROAD","BROOK","BROWN","BRUSH","BUILD","BUILT","BUMP","BURN","BUSH","BUSY","BUT",
+  "CAGE","CAKE","CALL","CALM","CAME","CAMP","CAN","CANE","CAP","CAPE","CAR","CARD","CARE","CART","CASE","CASH","CAST","CAT","CATCH","CAVE","CELL","CENT","CHAIN","CHAIR","CHALK","CHART","CHASE","CHAT","CHEAP","CHECK","CHEEK","CHEER","CHEST","CHICK","CHIEF","CHILD","CHIN","CHIP","CHOP","CITY","CLAIM","CLAP","CLASS","CLAW","CLAY","CLEAN","CLEAR","CLEVER","CLIFF","CLIMB","CLIP","CLOCK","CLOSE","CLOTH","CLOUD","CLUB","CLUE","COACH","COAL","COAST","COAT","CODE","COIN","COLD","COMB","COME","CONE","COOK","COOL","COPY","CORD","CORE","CORN","COST","COTTAGE","COULD","COUNT","COURT","COVER","COW","CRAB","CRACK","CRAFT","CRANE","CRASH","CRAWL","CREAM","CREEK","CREEP","CREW","CRISP","CROP","CROSS","CROW","CROWD","CROWN","CRUST","CRY","CUB","CUBE","CUP","CURE","CURL","CURVE","CUT",
+  "DAD","DAILY","DAMP","DANCE","DANGER","DARE","DARK","DART","DASH","DATA","DATE","DAWN","DAY","DEAD","DEAL","DEAR","DECK","DEEP","DEER","DEN","DENT","DESK","DEW","DIAL","DICE","DID","DIG","DIM","DIME","DINE","DIP","DIRT","DISH","DISK","DIVE","DOCK","DOG","DOLL","DOME","DONE","DOOR","DOT","DOVE","DOWN","DOZE","DRAFT","DRAG","DRAIN","DRAMA","DRAW","DREAM","DRESS","DRIFT","DRILL","DRINK","DRIP","DRIVE","DROP","DROVE","DRUM","DRY","DUCK","DUE","DUG","DULL","DUMP","DUNE","DUSK","DUST","DUTY",
+  "EACH","EAGER","EAGLE","EAR","EARLY","EARN","EARTH","EASE","EAST","EASY","EAT","EDGE","EDIT","EGG","EIGHT","ELBOW","ELDER","ELF","ELK","ELM","ELSE","EMBER","EMPTY","END","ENTER","ENTRY","EQUAL","ERASE","ERROR","EVEN","EVENT","EVER","EVERY","EXACT","EXAM","EXTRA","EYE",
+  "FACE","FACT","FADE","FAIL","FAIR","FAIRY","FAITH","FAKE","FALL","FAME","FAN","FANG","FAR","FARE","FARM","FAST","FAT","FATE","FAWN","FEAR","FEAST","FED","FEE","FEED","FEEL","FEET","FELL","FELT","FENCE","FERN","FERRY","FETCH","FEW","FIBER","FIELD","FIERCE","FIFTH","FIFTY","FIG","FIGHT","FILE","FILL","FILM","FINAL","FIND","FINE","FIRE","FIRM","FIRST","FISH","FIST","FIT","FIVE","FIX","FIZZ","FLAG","FLAKE","FLAME","FLAP","FLASH","FLAT","FLEA","FLEET","FLESH","FLEW","FLEX","FLICK","FLING","FLINT","FLIP","FLOAT","FLOCK","FLOOD","FLOOR","FLOUR","FLOW","FLOWN","FLUTE","FLY","FOAM","FOCUS","FOG","FOIL","FOLD","FOLK","FOND","FONT","FOOD","FOOL","FOOT","FOR","FORCE","FORD","FORGE","FORK","FORM","FORT","FORTH","FORTY","FORUM","FOSSIL","FOUND","FOUR","FOWL","FOX","FRAME","FRANK","FREE","FRESH","FRIED","FRIEND","FROG","FROM","FRONT","FROST","FROWN","FROZE","FRUIT","FRY","FUEL","FULL","FUME","FUN","FUND","FUNNY","FUR","FUSE","FUSS",
+  "GAIN","GALE","GAME","GANG","GAP","GAPE","GARAGE","GARDEN","GARLIC","GAS","GASP","GATE","GAVE","GAZE","GEAR","GECKO","GEEK","GEL","GEM","GENE","GENRE","GENTLE","GERM","GET","GHOST","GIANT","GIFT","GIG","GILL","GIRL","GIVE","GIVEN","GLAD","GLADE","GLANCE","GLARE","GLASS","GLAZE","GLEAM","GLIDE","GLINT","GLOBE","GLOOM","GLORY","GLOSS","GLOVE","GLOW","GLUE","GNAT","GNAW","GOAL","GOAT","GOD","GOES","GOLD","GOLF","GONE","GONG","GOOD","GOOSE","GORGE","GOT","GOWN","GRAB","GRACE","GRADE","GRAIN","GRAND","GRANT","GRAPE","GRAPH","GRASP","GRASS","GRATE","GRAVE","GRAVY","GRAY","GRAZE","GREAT","GREED","GREEK","GREEN","GREET","GREW","GREY","GRID","GRIEF","GRILL","GRIM","GRIN","GRIND","GRIP","GRIT","GROAN","GROOM","GROOVE","GROPE","GROSS","GROUP","GROVE","GROW","GROWL","GROWN","GRUB","GRUNT","GUARD","GUESS","GUEST","GUIDE","GUILD","GUILT","GULF","GULL","GULP","GUM","GUST","GUT","GUY","GYM",
+  "HABIT","HACK","HAD","HAIL","HAIR","HALF","HALL","HALT","HAM","HAND","HANG","HARE","HARK","HARM","HARP","HARSH","HAS","HASH","HASTE","HAT","HATCH","HATE","HAUL","HAUNT","HAVE","HAVEN","HAWK","HAY","HAZE","HAZY","HEAD","HEAL","HEAP","HEAR","HEARD","HEART","HEAT","HEAVE","HEAVY","HEDGE","HEED","HEEL","HEFT","HEIR","HELD","HELLO","HELM","HELP","HEM","HEN","HER","HERB","HERD","HERE","HERO","HERON","HERS","HEX","HID","HIDE","HIGH","HIKE","HILL","HILT","HIM","HIND","HINGE","HINT","HIP","HIRE","HIS","HISS","HIT","HITCH","HIVE","HOARD","HOARSE","HOBBY","HOE","HOG","HOIST","HOLD","HOLE","HOLLY","HOME","HOMER","HONEY","HONK","HONOR","HOOD","HOOF","HOOK","HOOP","HOOT","HOP","HOPE","HORN","HORSE","HOSE","HOST","HOT","HOTEL","HOUND","HOUR","HOUSE","HOVE","HOVER","HOW","HOWL","HUB","HUE","HUFF","HUG","HUGE","HULK","HULL","HUM","HUMAN","HUMID","HUMOR","HUMP","HUNCH","HUNG","HUNK","HUNT","HURL","HURRY","HURT","HUSH","HUSK","HUT","HYMN",
+  "ICE","ICON","ICY","IDEA","IDEAL","IDIOM","IDLE","IDOL","IF","IGLOO","ILL","IMAGE","IMP","IN","INCH","INDEX","INFER","INGOT","INK","INLET","INN","INNER","INPUT","INSECT","INSIDE","INSIST","INTO","INTRO","ION","IRATE","IRIS","IRON","IRONY","IS","ISLE","ISSUE","IT","ITCH","ITEM","IVORY","IVY",
+  "JAB","JACK","JADE","JAG","JAIL","JAM","JAR","JAW","JAY","JAZZ","JEAN","JEEP","JEER","JELLY","JERK","JEST","JET","JEWEL","JIG","JOB","JOG","JOIN","JOINT","JOKE","JOLLY","JOLT","JOT","JOUST","JOY","JUDGE","JUG","JUICE","JUICY","JUMBO","JUMP","JUNE","JUNGLE","JUNK","JURY","JUST","JUT",
+  "KALE","KAYAK","KEEL","KEEN","KEEP","KEG","KELP","KEN","KEPT","KERNEL","KETTLE","KEY","KHAKI","KICK","KID","KIN","KIND","KING","KINK","KISS","KIT","KITE","KITTY","KIWI","KNACK","KNEAD","KNEE","KNEEL","KNELT","KNEW","KNIFE","KNIT","KNOB","KNOCK","KNOLL","KNOT","KNOW","KNOWN","KOALA","KRILL",
+  "LAB","LABEL","LABOR","LACE","LACK","LAD","LADLE","LADY","LAG","LAID","LAIN","LAIR","LAKE","LAMB","LAME","LAMP","LANCE","LAND","LANE","LAP","LAPSE","LARCH","LARD","LARGE","LARK","LARVA","LASER","LASH","LASSO","LAST","LATCH","LATE","LATER","LATHE","LAUGH","LAUNCH","LAVA","LAW","LAWN","LAY","LAYER","LAZE","LAZY","LEAD","LEAF","LEAFY","LEAK","LEAKY","LEAN","LEAP","LEAPT","LEARN","LEASE","LEASH","LEAST","LEAVE","LEDGE","LEECH","LEEK","LEER","LEFT","LEG","LEGAL","LEMON","LEMUR","LEND","LENS","LENT","LESS","LEST","LET","LEVEL","LEVER","LIAR","LIBEL","LICK","LID","LIE","LIFE","LIFT","LIGHT","LIKE","LILAC","LILT","LILY","LIMB","LIME","LIMIT","LIMP","LINE","LINEN","LINER","LINGER","LINK","LINT","LION","LIP","LIQUID","LIST","LIT","LITER","LITTER","LITTLE","LIVE","LIVER","LIVID","LLAMA","LOAD","LOAF","LOAM","LOAN","LOB","LOBBY","LOBE","LOCAL","LOCK","LOCUS","LODGE","LOFT","LOFTY","LOG","LOGIC","LOGIN","LOGO","LOIN","LONE","LONER","LONG","LOOK","LOOM","LOON","LOOP","LOOSE","LOOT","LOP","LOPE","LORD","LORE","LOSE","LOSER","LOSS","LOST","LOT","LOTION","LOTUS","LOUD","LOUNGE","LOUSE","LOUT","LOVE","LOVER","LOW","LOWER","LOWLY","LOYAL","LUCID","LUCK","LUCKY","LUGE","LUG","LULL","LUMP","LUMPY","LUNAR","LUNCH","LUNG","LUNGE","LURE","LURID","LURK","LUSH","LUST","LUTE","LYING","LYNX","LYRE","LYRIC",
+  "MACE","MACRO","MAD","MADAM","MADE","MAGIC","MAGMA","MAID","MAIL","MAIM","MAIN","MAIZE","MAJOR","MAKE","MAKER","MALE","MALL","MALT","MAMA","MAMMA","MAN","MANE","MANGA","MANGO","MANIA","MANIC","MANOR","MAP","MAPLE","MAR","MARCH","MARE","MARK","MARRY","MARSH","MASH","MASK","MASON","MASS","MAST","MATCH","MATE","MATH","MATTE","MAUL","MAUVE","MAX","MAY","MAYBE","MAYOR","MAZE","ME","MEAD","MEAL","MEAN","MEANT","MEAT","MEATY","MEDAL","MEDIA","MEDIC","MEEK","MEET","MELON","MELT","MEMO","MEN","MEND","MENU","MERCY","MERE","MERGE","MERIT","MERRY","MESA","MESH","MESS","MESSY","MET","METAL","METER","METRO","MEW","MICA","MICE","MICRO","MID","MIDGE","MIDST","MIGHT","MILD","MILE","MILK","MILKY","MILL","MIME","MIMIC","MINCE","MIND","MINE","MINER","MINI","MINK","MINOR","MINT","MINTY","MINUS","MIRE","MIRTH","MISER","MISS","MIST","MISTY","MITE","MITT","MIX","MIXED","MIXER","MOAN","MOAT","MOB","MOCK","MODE","MODEL","MODEM","MOGUL","MOIST","MOLAR","MOLD","MOLDY","MOLE","MOLT","MOM","MOMMY","MONEY","MONK","MONTH","MOO","MOOD","MOODY","MOON","MOOR","MOOSE","MOP","MOPE","MORAL","MORE","MORN","MORON","MORPH","MOSS","MOSSY","MOST","MOTE","MOTEL","MOTH","MOTIF","MOTOR","MOTTO","MOULD","MOULT","MOUND","MOUNT","MOURN","MOUSE","MOUSY","MOUTH","MOVE","MOVER","MOVIE","MOW","MOWER","MUCH","MUCK","MUCKY","MUCUS","MUD","MUDDY","MUFF","MUG","MUGGY","MULCH","MULE","MULL","MUM","MUMMY","MUMPS","MUNCH","MURAL","MURK","MURKY","MUSE","MUSH","MUSHY","MUSIC","MUSK","MUSKY","MUST","MUSTY","MUTE","MUTT","MY","MYRRH","MYTH",
+  "NAB","NAG","NAIL","NAIVE","NAKED","NAME","NANNY","NAP","NAPE","NAPPY","NARC","NARWHAL","NASAL","NASTY","NATAL","NATCH","NAVAL","NAVEL","NAVY","NAY","NEAR","NEAT","NECK","NEED","NEEDY","NEIGH","NEON","NERD","NERDY","NERVE","NERVY","NEST","NET","NEVER","NEW","NEWEL","NEWER","NEWLY","NEWS","NEWSY","NEWT","NEXT","NIB","NICE","NICER","NICHE","NICK","NIECE","NIGHT","NINE","NINJA","NINNY","NINTH","NIP","NIPPY","NIT","NITRO","NOB","NOBLE","NOBLY","NOD","NODE","NOEL","NOISE","NOISY","NOMAD","NON","NONCE","NONE","NOOK","NOON","NOOSE","NOR","NORM","NORTH","NOSE","NOSY","NOT","NOTCH","NOTE","NOUN","NOVA","NOVEL","NOW","NUB","NUDE","NUDGE","NUKE","NULL","NUMB","NURSE","NUT","NUTTY","NYLON","NYMPH",
+  "OAF","OAK","OAKEN","OAR","OASIS","OAT","OATEN","OATH","OBESE","OBEY","OBOE","OCCUR","OCEAN","OCTAL","OCTET","ODD","ODDER","ODDLY","ODE","ODOR","OF","OFF","OFFAL","OFFER","OFT","OFTEN","OGRE","OH","OHM","OIL","OILY","OINK","OKAY","OLD","OLDER","OLDIE","OLIVE","OMBRE","OMEGA","OMEN","OMIT","ON","ONCE","ONE","ONION","ONSET","ONTO","ONYX","OOH","OOZE","OOZY","OPAL","OPEN","OPERA","OPT","OPTIC","OR","ORAL","ORATE","ORB","ORBIT","ORCA","ORDER","ORGAN","ORGY","ORIOLE","OTHER","OTTER","OUCH","OUGHT","OUNCE","OUR","OURS","OUST","OUT","OUTDO","OUTER","OUTGO","OUTRE","OUZO","OVA","OVAL","OVARY","OVATE","OVEN","OVER","OVERT","OVINE","OVOID","OVULE","OWE","OWING","OWL","OWN","OWNER","OX","OXBOW","OXEN","OXIDE","OZONE",
+  "PACE","PACK","PACT","PAD","PADDY","PADRE","PAEAN","PAGAN","PAGE","PAID","PAIL","PAIN","PAINT","PAIR","PAL","PALE","PALER","PALL","PALM","PALMY","PALP","PALSY","PANDA","PANE","PANEL","PANG","PANIC","PANSY","PANT","PANTS","PAPA","PAPAL","PAPAW","PAPER","PAR","PARCH","PARE","PARKA","PARRY","PARSE","PART","PARTY","PASHA","PASS","PASSE","PAST","PASTA","PASTE","PASTY","PAT","PATCH","PATE","PATH","PATIO","PATSY","PATTY","PAUSE","PAVE","PAVER","PAW","PAWL","PAWN","PAY","PAYEE","PAYER","PEA","PEACE","PEACH","PEAK","PEAKY","PEAL","PEAR","PEARL","PEAT","PECAN","PECK","PEDAL","PEE","PEEK","PEEL","PEEN","PEEP","PEER","PEG","PELT","PEN","PENAL","PENCE","PEND","PENNE","PENNY","PEON","PEONY","PEP","PEPPY","PER","PERCH","PERIL","PERK","PERKY","PERM","PERRY","PESKY","PESO","PEST","PESTO","PET","PETAL","PETER","PETIT","PETTY","PEW","PEWEE","PEWIT","PHASE","PHIAL","PHISH","PHLOX","PHONE","PHONY","PHOTO","PHRASE","PHYLE","PI","PIANO","PICA","PICK","PICKY","PICOT","PIE","PIECE","PIER","PIETY","PIG","PIGGY","PIKE","PILE","PILI","PILL","PILOT","PIMP","PIN","PINCH","PINE","PINEY","PING","PINK","PINKY","PINON","PINT","PINTO","PINUP","PION","PIOUS","PIP","PIPE","PIPER","PIPIT","PIQUE","PITA","PITCH","PITH","PITHY","PITON","PITY","PIVOT","PIXEL","PIXIE","PIZZA","PLACE","PLAID","PLAIN","PLAIT","PLAN","PLANE","PLANK","PLANT","PLASH","PLASM","PLATE","PLATY","PLAY","PLAYA","PLAZA","PLEA","PLEAD","PLEAT","PLEBE","PLEDGE","PLENA","PLIED","PLIER","PLINK","PLOD","PLOP","PLOT","PLOW","PLOY","PLUCK","PLUG","PLUM","PLUMB","PLUME","PLUMP","PLUMS","PLUMY","PLUNK","PLUSH","PLY","POACH","POCK","POCKY","POD","POEM","POESY","POET","POETIC","POINT","POISE","POKE","POKER","POKY","POLAR","POLE","POLIO","POLIS","POLKA","POLL","POLO","POLYP","POME","POMP","POND","PONE","PONG","PONY","POOCH","POOF","POOH","POOL","POON","POOP","POOR","POP","POPE","POPPA","POPPY","PORCH","PORE","PORK","PORKY","PORN","PORT","POSE","POSER","POSIT","POSSE","POST","POSY","POT","POTTY","POUCH","POULT","POUND","POUR","POUT","POUTY","POW","POWER","POX","PRAM","PRANK","PRATE","PRAWN","PRAY","PRE","PREEN","PREOP","PREP","PRESS","PREST","PREY","PRICE","PRICK","PRIDE","PRIED","PRIER","PRIG","PRIM","PRIMA","PRIME","PRIMO","PRIMP","PRINT","PRION","PRIOR","PRISE","PRISM","PRIVY","PRIZE","PRO","PROBE","PROD","PROEM","PROF","PROLE","PROM","PROMO","PRONE","PRONG","PROOF","PROP","PROSE","PROSY","PROUD","PROVE","PROW","PROWL","PROXY","PRUDE","PRUNE","PRY","PSALM","PSHAW","PSYCH","PUB","PUBIC","PUCK","PUDGY","PUFF","PUFFY","PUG","PUKE","PUKKA","PULI","PULL","PULP","PULPY","PULSE","PUMA","PUMP","PUN","PUNCH","PUNK","PUNKY","PUNT","PUNTY","PUNY","PUP","PUPA","PUPAE","PUPAL","PUPIL","PUPPY","PURE","PUREE","PURER","PURGE","PURL","PURR","PURSE","PURSY","PUSH","PUSHY","PUSS","PUSSY","PUT","PUTT","PUTTY","PYGMY","PYLON","PYRE","PYREX","PYX",
+  "QUACK","QUAD","QUAFF","QUAG","QUAIL","QUAKE","QUAKY","QUALM","QUANT","QUARK","QUART","QUASH","QUASI","QUAY","QUEAN","QUEEN","QUEER","QUELL","QUERN","QUERY","QUEST","QUEUE","QUICK","QUID","QUIET","QUIFF","QUILL","QUILT","QUINT","QUIP","QUIRE","QUIRK","QUIRT","QUIT","QUITE","QUITS","QUOIN","QUOIT","QUOTA","QUOTE","QUOTH",
+  "RABBI","RABID","RACE","RACER","RACK","RACY","RAD","RADAR","RADII","RADIO","RADIX","RADON","RAFF","RAFT","RAG","RAGA","RAGE","RAGGED","RAGI","RAID","RAIL","RAIN","RAINY","RAISE","RAJA","RAJAH","RAKE","RAKI","RAKU","RALLY","RALPH","RAM","RAMEN","RAMIE","RAMP","RAMS","RAN","RANCH","RAND","RANDY","RANG","RANGE","RANGY","RANI","RANK","RANT","RAP","RAPE","RAPID","RAPT","RARE","RARER","RASE","RASH","RASP","RASPY","RAT","RATE","RATH","RATIO","RATTY","RAVE","RAVEL","RAVEN","RAVER","RAW","RAWER","RAY","RAYON","RAZE","RAZOR","RE","REACH","REACT","READ","READY","REAL","REALM","REAM","REAP","REAR","REARM","REBAR","REBEL","REBID","REBOX","REBUS","REBUT","RECAP","RECUT","RED","REDO","REDOX","REDUX","REED","REEDY","REEF","REEK","REEL","REEVE","REF","REFER","REFIT","REG","REGAL","REHAB","REIGN","REIN","RELAX","RELAY","RELIC","REMAN","REMAP","REMIT","REMIX","RENAL","REND","RENEW","RENT","REP","REPAY","REPEL","REPLY","REPRO","RERAN","RERUN","RESAW","RESAY","RESET","RESIN","REST","RET","RETCH","RETIE","RETRO","RETRY","REUSE","REV","REVEL","REVUE","REWAX","REWED","REWIN","REX","RHEA","RHEUM","RHINO","RHO","RHUMB","RHYME","RIA","RIAL","RIB","RICE","RICER","RICH","RICK","RID","RIDE","RIDER","RIDGE","RIDGY","RIFE","RIFF","RIFLE","RIFT","RIG","RIGHT","RIGID","RIGOR","RILE","RILL","RIM","RIME","RIMY","RIND","RING","RINK","RINSE","RIOT","RIP","RIPE","RIPEN","RIPER","RISE","RISEN","RISER","RISK","RISKY","RITE","RITZ","RITZY","RIVAL","RIVE","RIVED","RIVEN","RIVER","RIVET","ROAD","ROAM","ROAN","ROAR","ROAST","ROB","ROBE","ROBIN","ROBOT","ROC","ROCK","ROCKY","ROD","RODE","RODEO","ROE","ROGER","ROGUE","ROIL","ROLE","ROLL","ROM","ROMAN","ROMP","ROOD","ROOF","ROOK","ROOM","ROOMY","ROOST","ROOT","ROOTY","ROPE","ROPER","ROPY","ROSE","ROSIN","ROSY","ROT","ROTA","ROTE","ROTI","ROTL","ROTO","ROTOR","ROUE","ROUGE","ROUGH","ROUND","ROUSE","ROUST","ROUT","ROUTE","ROVE","ROVER","ROW","ROWDY","ROWEL","ROWER","ROYAL","RUB","RUBE","RUBY","RUCK","RUDDY","RUDE","RUDER","RUE","RUFF","RUG","RUGBY","RUIN","RULE","RULER","RUM","RUMBA","RUMEN","RUMMY","RUMOR","RUMP","RUN","RUNE","RUNG","RUNIC","RUNNY","RUNT","RUNTY","RUPEE","RURAL","RUSE","RUSH","RUSHY","RUSK","RUST","RUSTY","RUT","RUTH","RUTTY","RYE",
+  "SABER","SABLE","SABOT","SABRA","SABRE","SAC","SACK","SAD","SADHU","SADLY","SAFE","SAFER","SAG","SAGA","SAGE","SAGO","SAGY","SAID","SAIL","SAINT","SAITH","SAKE","SAKI","SAL","SALAD","SALE","SALLY","SALON","SALSA","SALT","SALTY","SALVE","SALVO","SAMBA","SAME","SAND","SANDY","SANE","SANER","SANG","SANK","SANS","SAP","SAPID","SAPPY","SARAN","SARGE","SARI","SARK","SASH","SASS","SASSY","SAT","SATAY","SATE","SATIN","SATYR","SAUCE","SAUCY","SAUNA","SAUTE","SAVE","SAVER","SAVOR","SAVOY","SAVVY","SAW","SAWED","SAWN","SAX","SAY","SAYER","SCAB","SCAD","SCAG","SCALD","SCALE","SCALP","SCALY","SCAM","SCAMP","SCAN","SCANT","SCAR","SCARE","SCARF","SCARP","SCARY","SCAT","SCENE","SCENT","SCHMO","SCHWA","SCION","SCOFF","SCOLD","SCONE","SCOOP","SCOOT","SCOPE","SCORE","SCORN","SCOT","SCOUR","SCOUT","SCOW","SCOWL","SCRAG","SCRAM","SCRAP","SCREE","SCREW","SCRIM","SCRIP","SCROD","SCRUB","SCRUM","SCUBA","SCUD","SCUFF","SCULL","SCUM","SCUP","SCURF","SCUT","SEA","SEAL","SEAM","SEAMY","SEAR","SEAT","SEC","SECT","SEDAN","SEDGE","SEDGY","SEE","SEED","SEEDY","SEEK","SEEM","SEEN","SEEP","SEER","SEGNO","SEGUE","SEINE","SEIZE","SELAH","SELF","SELL","SEMEN","SEMI","SEND","SENE","SENNA","SENOR","SENSE","SENT","SEPAL","SEPIA","SEPOY","SEPT","SEPTA","SERA","SERAI","SERF","SERGE","SERIF","SERIN","SEROW","SERUM","SERVE","SERVO","SET","SETA","SETAE","SETAL","SETON","SETUP","SEVEN","SEVER","SEW","SEWED","SEWER","SEWN","SEX","SEXT","SEXY","SH","SHACK","SHAD","SHADE","SHADY","SHAFT","SHAG","SHAH","SHAKE","SHAKO","SHAKY","SHALE","SHALL","SHALT","SHAM","SHAME","SHANK","SHAPE","SHARD","SHARE","SHARK","SHARP","SHAT","SHAVE","SHAW","SHAWL","SHAWM","SHAY","SHE","SHEA","SHEAF","SHEAR","SHED","SHEEN","SHEEP","SHEER","SHEET","SHEIK","SHELF","SHELL","SHEND","SHENT","SHEOL","SHERD","SHEW","SHEWN","SHH","SHIED","SHIER","SHIES","SHIFT","SHILL","SHIM","SHIN","SHINE","SHINY","SHIP","SHIRE","SHIRK","SHIRR","SHIRT","SHIST","SHIT","SHIV","SHIVA","SHIVE","SHIVS","SHLEP","SHLOK","SHMO","SHO","SHOAL","SHOAT","SHOCK","SHOD","SHOE","SHOED","SHOER","SHOG","SHOJI","SHONE","SHOO","SHOOK","SHOOL","SHOON","SHOOT","SHOP","SHOR","SHORE","SHORL","SHORN","SHORT","SHOT","SHOTE","SHOUT","SHOVE","SHOW","SHOWN","SHOWY","SHOYU","SHRED","SHREW","SHRIS","SHROW","SHRUB","SHRUG","SHTIK","SHUCK","SHUL","SHULN","SHUN","SHUNT","SHUSH","SHUTE","SHUT","SHWA","SHY","SHYER","SHYLY","SI","SIAL","SIB","SIBB","SIBBS","SIBYL","SIC","SICE","SICK","SICKO","SICS","SIDE","SIDH","SIDHE","SIDLE","SIEGE","SIEVE","SIFT","SIGH","SIGHT","SIGIL","SIGMA","SIGN","SIGNA","SIKA","SIKE","SIKH","SILD","SILK","SILKY","SILL","SILLY","SILO","SILT","SILTY","SILVA","SIM","SIMA","SIMAR","SIMP","SIMS","SIN","SINCE","SINE","SINEW","SING","SINGE","SINK","SINN","SINS","SIPE","SIPS","SIR","SIRE","SIREE","SIREN","SIRES","SIRRA","SIRUP","SIS","SISAL","SISSY","SIST","SITAR","SITCH","SITE","SITED","SITES","SITH","SITS","SITZ","SIX","SIXES","SIXMO","SIXTE","SIXTH","SIXTY","SIZAR","SIZE","SIZED","SIZER","SIZES","SIZY","SKAG","SKALD","SKANK","SKAT","SKATE","SKAW","SKEAN","SKEED","SKEEN","SKEER","SKEES","SKEET","SKEG","SKEIN","SKELL","SKELM","SKELP","SKENE","SKEP","SKEW","SKEY","SKI","SKID","SKIED","SKIER","SKIES","SKIFF","SKILL","SKIM","SKIMP","SKIN","SKINK","SKINT","SKIP","SKIRL","SKIRR","SKIRT","SKIT","SKITE","SKIVE","SKOAL","SKORT","SKOSH","SKUA","SKULK","SKULL","SKUNK","SKY","SKYED","SKYEY","SLAB","SLACK","SLAG","SLAIN","SLAKE","SLAM","SLANG","SLANK","SLANT","SLAP","SLASH","SLAT","SLATE","SLATY","SLAVE","SLAW","SLAY","SLED","SLEEK","SLEEP","SLEET","SLEPT","SLEW","SLICE","SLICK","SLID","SLIDE","SLIER","SLILY","SLIM","SLIME","SLIMY","SLING","SLINK","SLIP","SLIT","SLOB","SLOE","SLOG","SLOID","SLOJ","SLOOP","SLOP","SLOPE","SLOPS","SLOSH","SLOT","SLOTH","SLOW","SLUB","SLUE","SLUG","SLUM","SLUMP","SLUNG","SLUNK","SLUR","SLURB","SLURP","SLUSH","SLUT","SLY","SLYER","SLYLY","SMACK","SMALL","SMALT","SMARM","SMART","SMASH","SMAZE","SMEAR","SMEEK","SMELL","SMELT","SMEW","SMILE","SMIRK","SMIT","SMITE","SMITH","SMOCK","SMOG","SMOKE","SMOKY","SMOLT","SMOTE","SMUG","SMUT","SNACK","SNAFU","SNAG","SNAIL","SNAKE","SNAKY","SNAP","SNARE","SNARF","SNARK","SNARL","SNASH","SNATH","SNAW","SNEAK","SNEAP","SNECK","SNED","SNEER","SNELL","SNIB","SNICK","SNIDE","SNIFF","SNIG","SNIP","SNIPE","SNIT","SNOB","SNOG","SNOOD","SNOOK","SNOOL","SNOOP","SNOOT","SNORE","SNORT","SNOT","SNOUT","SNOW","SNOWY","SNUB","SNUCK","SNUFF","SNUG","SNYE","SO","SOAK","SOAP","SOAPY","SOAR","SOB","SOBER","SOC","SOCA","SOCK","SOCKO","SOD","SODA","SODDY","SODIC","SODOM","SOFA","SOFT","SOFTA","SOFTY","SOGGY","SOIL","SOJA","SOKE","SOL","SOLA","SOLAN","SOLAR","SOLD","SOLDI","SOLDO","SOLE","SOLEI","SOLID","SOLO","SOLON","SOLUM","SOLUS","SOLVE","SOMA","SOMAN","SOME","SON","SONAR","SONDE","SONES","SONG","SONIC","SONLY","SONNY","SONSY","SOOEY","SOOK","SOON","SOOT","SOOTH","SOOTY","SOP","SOPH","SOPHY","SOPOR","SOPPY","SORA","SORB","SORD","SORE","SOREL","SORER","SORES","SORGO","SORI","SORN","SORRY","SORT","SORTA","SOS","SOT","SOTH","SOTOL","SOU","SOUGH","SOUK","SOUL","SOUND","SOUP","SOUPY","SOUR","SOUSE","SOUTH","SOW","SOWAR","SOWED","SOWER","SOWN","SOX","SOY","SOYA","SOYLE","SPA","SPACE","SPACY","SPADE","SPADO","SPAED","SPAES","SPAHI","SPAIL","SPAIT","SPAKE","SPALE","SPALL","SPAM","SPAN","SPANG","SPANK","SPAR","SPARE","SPARK","SPASM","SPAT","SPATE","SPATS","SPAWN","SPAY","SPAZ","SPEAK","SPEAN","SPEAR","SPEC","SPECK","SPED","SPEED","SPEEL","SPEER","SPEIL","SPEIR","SPELL","SPELT","SPEND","SPENT","SPERM","SPEW","SPICA","SPICE","SPICK","SPICY","SPIED","SPIEL","SPIER","SPIES","SPIFF","SPIK","SPIKE","SPIKY","SPILE","SPILL","SPILT","SPIN","SPINE","SPINY","SPIRE","SPIRT","SPIRY","SPIT","SPITE","SPITZ","SPIV","SPLAT","SPLAY","SPLIT","SPODE","SPOIL","SPOKE","SPOOF","SPOOK","SPOOL","SPOON","SPOOR","SPORE","SPORT","SPOT","SPOUT","SPRAG","SPRAT","SPRAY","SPREE","SPRIG","SPRIT","SPROG","SPRUE","SPRUG","SPUD","SPUE","SPUME","SPUMY","SPUN","SPUNK","SPURN","SPUR","SPURT","SPUTA","SPY","SQUAB","SQUAD","SQUAT","SQUAW","SQUEG","SQUIB","SQUID","STAB","STACK","STADE","STAFF","STAG","STAGE","STAGY","STAID","STAIG","STAIN","STAIR","STAKE","STALE","STALK","STALL","STAMP","STAND","STANE","STANG","STANK","STAPH","STAR","STARE","STARK","STARS","START","STASH","STATE","STATS","STAVE","STAW","STAY","STEAD","STEAK","STEAL","STEAM","STEED","STEEK","STEEL","STEEP","STEER","STEIN","STELA","STELE","STEM","STENO","STEP","STERE","STERN","STET","STEW","STEY","STICH","STICK","STIED","STIES","STIFF","STILE","STILL","STILT","STIME","STIMY","STING","STINK","STINT","STIPE","STIR","STIRK","STIRP","STOA","STOAE","STOAI","STOAS","STOAT","STOB","STOCK","STOGY","STOIC","STOKE","STOLE","STOMA","STOMP","STONE","STONY","STOOD","STOOK","STOOL","STOOP","STOPE","STOP","STORE","STORK","STORM","STORY","STOSS","STOT","STOUP","STOUR","STOUT","STOVE","STOW","STOWP","STRAP","STRAW","STRAY","STREP","STREW","STRIA","STRIP","STROP","STROW","STROY","STRUM","STRUT","STUB","STUCK","STUD","STUDY","STUFF","STULL","STUM","STUMP","STUN","STUNG","STUNK","STUNT","STUPA","STUPE","STURT","STY","STYE","STYED","STYES","STYLE","STYLI","STYMY","SUAVE","SUB","SUBA","SUBAH","SUBAS","SUBER","SUCK","SUCKY","SUCRE","SUD","SUDDS","SUDOR","SUDS","SUDSY","SUE","SUED","SUER","SUET","SUETY","SUGAR","SUGH","SUING","SUINT","SUITE","SUIT","SULCI","SULFA","SULK","SULKY","SULLY","SULU","SUM","SUMAC","SUMMA","SUMO","SUMP","SUN","SUNG","SUNK","SUNN","SUNNA","SUNNS","SUNNY","SUNUP","SUP","SUPER","SUPES","SUPRA","SURAH","SURAL","SURAS","SURD","SURE","SURER","SURF","SURFY","SURGE","SURGY","SURLY","SURRA","SUSHI","SUSS","SUTRA","SUTTA","SWAB","SWAG","SWAGE","SWAIL","SWAIN","SWALE","SWAM","SWAMI","SWAMP","SWAMY","SWAN","SWANG","SWANK","SWAP","SWARD","SWARE","SWARF","SWARM","SWART","SWASH","SWAT","SWATH","SWAY","SWEAR","SWEAT","SWEDE","SWEEP","SWEET","SWELL","SWEPT","SWIFT","SWIG","SWILL","SWIM","SWINE","SWING","SWINK","SWIPE","SWIRL","SWISH","SWISS","SWITH","SWIVE","SWIZ","SWOB","SWOON","SWOOP","SWOP","SWORD","SWORE","SWORN","SWOT","SWOUN","SWUM","SWUNG","SYBO","SYCE","SYKE","SYLI","SYN","SYNC","SYNCH","SYNE","SYNOD","SYNTH","SYPH","SYREN","SYRUP",
+  "TAB","TABBY","TABER","TABES","TABID","TABLA","TABLE","TABOO","TABOR","TABUN","TABUS","TACE","TACH","TACHE","TACIT","TACK","TACKY","TACO","TACT","TAD","TAE","TAEL","TAFFY","TAFIA","TAG","TAHR","TAIL","TAIN","TAINT","TAJ","TAKA","TAKE","TAKEN","TAKER","TALA","TALC","TALE","TALI","TALK","TALKY","TALL","TALLY","TALON","TALUK","TALUS","TAM","TAME","TAMED","TAMER","TAMIS","TAMP","TAN","TANA","TANG","TANGO","TANGY","TANK","TANKA","TANSY","TAO","TAP","TAPA","TAPE","TAPER","TAPIR","TAPIS","TAR","TARA","TARDO","TARDY","TARE","TARGE","TARN","TARO","TAROC","TAROK","TAROT","TARP","TARRE","TARRY","TARSI","TART","TARTY","TAS","TASK","TASS","TASSE","TASTE","TASTY","TAT","TATAR","TATER","TATH","TAU","TAUPE","TAUT","TAV","TAW","TAWED","TAWER","TAWIE","TAWNY","TAWSE","TAX","TAXA","TAXED","TAXER","TAXES","TAXI","TAXIS","TAXON","TAXUS","TAZZA","TAZZE","TEA","TEACH","TEAK","TEAL","TEAM","TEAR","TEARY","TEASE","TEAT","TECH","TECHY","TECTA","TED","TEDDY","TEE","TEEL","TEEM","TEEN","TEENS","TEENY","TEETH","TEFF","TEG","TEGG","TEGS","TEGU","TEIID","TELA","TELAE","TELCO","TELE","TELES","TELEX","TELIA","TELIC","TELL","TELS","TEMP","TEMPI","TEMPO","TEMPT","TEN","TENCH","TEND","TENDS","TENET","TENIA","TENON","TENOR","TENSE","TENT","TENTH","TENTS","TENTY","TEPA","TEPAL","TEPAS","TEPEE","TEPID","TEPOY","TERAI","TERCE","TERGA","TERM","TERNE","TERN","TERRA","TERRY","TERSE","TESLA","TEST","TESTA","TESTY","TET","TETH","TETRA","TEW","TEXT","THAE","THAN","THANE","THANK","THARM","THAT","THAW","THE","THEBE","THECA","THEE","THEFT","THEGN","THEIN","THEIR","THEM","THEME","THEN","THENS","THERE","THERM","THESE","THESP","THETA","THEW","THEWY","THEY","THICK","THIEF","THIGH","THILL","THINE","THING","THINK","THINS","THIOL","THIRD","THIRL","THIO","THIS","THOLE","THONG","THORN","THORO","THORP","THOSE","THOU","THOUS","THRAW","THREE","THREW","THRIP","THROB","THROE","THROW","THRUM","THRU","THUD","THUG","THUJA","THUMB","THUMP","THUNK","THURL","THUS","THUYA","THY","THYME","THYMI","THYMY","TI","TIARA","TIBIA","TIC","TICAL","TICK","TICS","TID","TIDAL","TIDDY","TIDE","TIDED","TIDES","TIDY","TIE","TIED","TIER","TIES","TIFF","TIFT","TIG","TIGE","TIGER","TIGHT","TIGON","TIKE","TIKI","TIL","TILAK","TILDE","TILE","TILED","TILER","TILES","TILL","TILLS","TILT","TILTH","TIM","TIME","TIMED","TIMER","TIMES","TIMID","TIN","TINCT","TINE","TINEA","TINED","TINES","TING","TINGE","TINGS","TINNY","TINS","TINT","TINTS","TINY","TIP","TIPI","TIPIS","TIPPY","TIPS","TIPSY","TIRE","TIRED","TIRES","TIRL","TIRO","TIT","TITAN","TITER","TITHI","TITIS","TITLE","TITRE","TITTY","TIZZY","TO","TOAD","TOADY","TOAST","TOBY","TOD","TODAY","TODDY","TOE","TOEA","TOED","TOES","TOFF","TOFFS","TOFFY","TOFT","TOFU","TOG","TOGA","TOGAE","TOGAS","TOGE","TOGS","TOGUE","TOIL","TOILE","TOILS","TOIT","TOKE","TOKED","TOKEN","TOKER","TOKES","TOLA","TOLAR","TOLAS","TOLD","TOLE","TOLU","TOLYL","TOM","TOMAN","TOMB","TOME","TOMMY","TON","TONAL","TONDI","TONDO","TONE","TONED","TONER","TONES","TONEY","TONG","TONGA","TONGS","TONIC","TONNE","TONS","TONUS","TOO","TOOK","TOOL","TOOLS","TOOM","TOON","TOOT","TOOTH","TOOTS","TOP","TOPAZ","TOPE","TOPED","TOPEE","TOPER","TOPES","TOPHE","TOPHI","TOPHS","TOPIC","TOPIS","TOPOI","TOPOS","TOPPY","TOPS","TOQUE","TOR","TORA","TORAH","TORAS","TORC","TORCH","TORCS","TORE","TORI","TORIC","TORII","TORO","TOROS","TOROT","TORR","TORRS","TORSE","TORSI","TORSK","TORSO","TORT","TORTA","TORTE","TORTS","TORUS","TOSA","TOSE","TOSH","TOSS","TOST","TOT","TOTAL","TOTED","TOTEM","TOTER","TOTES","TOTS","TOUCH","TOUGH","TOUR","TOURS","TOUSE","TOUT","TOUTS","TOW","TOWAI","TOWED","TOWEL","TOWER","TOWIE","TOWNY","TOWS","TOWY","TOY","TOYED","TOYER","TOYON","TOYS","TOYO","TRACE","TRACK","TRACT","TRAD","TRADE","TRAGI","TRAIK","TRAIL","TRAIN","TRAIT","TRAM","TRAMP","TRAMS","TRANK","TRANQ","TRANS","TRAP","TRAPS","TRAPT","TRASH","TRASS","TRAVE","TRAWL","TRAY","TRAYS","TREAD","TREAT","TREED","TREEN","TREES","TREK","TREKS","TREND","TRESS","TRET","TRETS","TREY","TREYS","TRIAC","TRIAD","TRIAL","TRIBE","TRICE","TRICK","TRIED","TRIER","TRIES","TRIG","TRIGO","TRIGS","TRIKE","TRILL","TRIM","TRIMS","TRINE","TRIO","TRIOL","TRIOS","TRIP","TRIPE","TRIPS","TRITE","TROAK","TROCK","TROD","TRODE","TROG","TROIS","TROKE","TROLL","TROMP","TRONA","TRONE","TROOP","TROOZ","TROPE","TROT","TROTH","TROTS","TROUT","TROVE","TROW","TROWS","TROY","TROYS","TRU","TRUCE","TRUCK","TRUE","TRUED","TRUER","TRUES","TRUG","TRUGS","TRULL","TRULY","TRUMP","TRUNK","TRUSS","TRUST","TRUTH","TRY","TRYMA","TRYST","TSADE","TSADI","TSAR","TSARS","TSK","TSKS","TSUBA","TUB","TUBA","TUBAE","TUBAL","TUBAS","TUBBY","TUBE","TUBED","TUBER","TUBES","TUBS","TUCK","TUCKS","TUFA","TUFF","TUFFS","TUFT","TUFTS","TUFTY","TUG","TUGS","TUI","TUIS","TULE","TULES","TULIP","TULLE","TUM","TUMID","TUMMY","TUMOR","TUMP","TUMS","TUN","TUNA","TUNAS","TUNE","TUNED","TUNER","TUNES","TUNG","TUNGS","TUNIC","TUNNY","TUNS","TUP","TUPS","TUQUE","TURD","TURF","TURFS","TURFY","TURK","TURKS","TURN","TURNS","TURPS","TUSH","TUSHY","TUSK","TUSKS","TUT","TUTE","TUTEE","TUTOR","TUTS","TUTTI","TUTTY","TUTU","TUTUS","TUX","TUXES","TUYER","TWA","TWAE","TWAIN","TWANG","TWAS","TWAT","TWAY","TWEAK","TWEED","TWEEN","TWEET","TWERP","TWICE","TWIER","TWIG","TWIGS","TWILL","TWIN","TWINE","TWINS","TWINY","TWIRL","TWIRP","TWIST","TWIT","TWITS","TWIXT","TWO","TWOS","TWYER","TYE","TYEE","TYER","TYES","TYIN","TYING","TYKE","TYKES","TYNE","TYNES","TYPE","TYPED","TYPES","TYPEY","TYPIC","TYPO","TYPOS","TYPP","TYPPS","TYPY","TYRE","TYRED","TYRES","TYRO","TYROS","TYTHE","TZAR","TZARS",
+  "UDDER","UGH","UGLY","UKE","ULCER","ULNA","ULTRA","UMBER","UMBO","UMP","UN","UNAPT","UNARM","UNARY","UNAU","UNBAN","UNBAR","UNBID","UNBOX","UNCAP","UNCIA","UNCLE","UNCO","UNCOS","UNCOY","UNCUS","UNCUT","UNDE","UNDER","UNDID","UNDO","UNDUE","UNDY","UNFED","UNFIT","UNFIX","UNGOT","UNHAT","UNHIP","UNI","UNICA","UNIFY","UNION","UNIT","UNITE","UNITS","UNITY","UNJAM","UNLAY","UNLED","UNLET","UNLIT","UNMAN","UNMET","UNMEW","UNMIX","UNPEG","UNPEN","UNPIN","UNRIG","UNRIP","UNSAY","UNSET","UNSEW","UNSEX","UNTIE","UNTIL","UNTO","UNWED","UNWET","UNWIT","UNWON","UNZIP","UP","UPAS","UPBY","UPBYE","UPDO","UPDOS","UPDRY","UPEND","UPLIT","UPON","UPPER","UPSET","URAEI","URARE","URARI","URASE","URATE","URBAN","URD","URDS","UREA","UREAL","UREAS","UREDO","UREIC","URGE","URGED","URGER","URGES","URIAL","URIC","URINE","URSA","URSID","URUS","US","USAGE","USE","USED","USER","USES","USHER","USING","USNEA","USNIC","USQUE","USUAL","USURP","USURY","UTA","UTAS","UTE","UTERI","UTES","UTILE","UTTER","UVEA","UVEAL","UVEAS","UVULA",
+  "VAC","VACUA","VAG","VAGI","VAGUE","VAGUS","VAIL","VAILS","VAIN","VAIR","VAIRS","VAKIL","VALE","VALES","VALET","VALID","VALOR","VALSE","VALUE","VALVE","VAMP","VAMPS","VAMPY","VAN","VANDA","VANE","VANED","VANES","VANG","VANGS","VANS","VAPID","VAPOR","VAR","VARA","VARAS","VARIA","VARIX","VARNA","VARUS","VARVE","VAS","VASA","VASE","VASES","VAST","VASTS","VASTY","VAT","VATIC","VATS","VATU","VAU","VAUNT","VAV","VAVAS","VAVS","VAW","VAWS","VEAL","VEALS","VEALY","VEE","VEEP","VEEPS","VEER","VEERS","VEERY","VEES","VEG","VEGA","VEGAN","VEGAS","VEGES","VEGIE","VEIL","VEILS","VEIN","VEINS","VEINY","VELA","VELAR","VELD","VELDS","VELDT","VELUM","VENA","VENAE","VENAL","VEND","VENDS","VENGE","VENIN","VENOM","VENT","VENTS","VENUE","VERA","VERB","VERBS","VERGE","VERSE","VERSO","VERST","VERT","VERTS","VERTU","VERVE","VEST","VESTA","VESTS","VET","VETCH","VETO","VETS","VEXT","VIA","VIAL","VIALS","VIAND","VIBE","VIBES","VICAR","VICE","VICED","VICES","VICHY","VID","VIDEO","VIDS","VIE","VIED","VIER","VIERS","VIES","VIEW","VIEWS","VIEWY","VIG","VIGA","VIGAS","VIGIL","VIGOR","VIGS","VILE","VILER","VILLA","VILLI","VILLS","VIM","VIMS","VINA","VINAL","VINAS","VINCA","VINE","VINED","VINES","VINIC","VINNY","VINO","VINOS","VINY","VINYL","VIOL","VIOLA","VIOLS","VIPER","VIRAL","VIREO","VIRES","VIRGA","VIRID","VIRLS","VIRTU","VIRUS","VIS","VISA","VISAS","VISE","VISED","VISES","VISIT","VISOR","VISTA","VITA","VITAE","VITAL","VITTA","VIVA","VIVAS","VIVID","VIXEN","VIZIR","VIZOR","VOCAB","VOCAL","VOCE","VOCES","VODKA","VODOU","VODUN","VOE","VOES","VOGIE","VOGUE","VOICE","VOID","VOIDS","VOILA","VOILE","VOLA","VOLAR","VOLE","VOLES","VOLTA","VOLTE","VOLTI","VOLTS","VOMER","VOMIT","VOTE","VOTED","VOTER","VOTES","VOUCH","VOW","VOWED","VOWEL","VOWER","VOWS","VROU","VROW","VROWS","VUG","VUGG","VUGGS","VUGH","VUGHS","VUGS","VULGO","VULVA","VYING",
+  "WAB","WABS","WACK","WACKE","WACKO","WACKS","WACKY","WAD","WADDY","WADE","WADED","WADER","WADES","WADI","WADIS","WADS","WADY","WAE","WAES","WAFF","WAFFS","WAFT","WAFTS","WAG","WAGE","WAGED","WAGER","WAGES","WAGON","WAGS","WAHOO","WAIF","WAIFS","WAIL","WAILS","WAIN","WAINS","WAIR","WAIRS","WAIST","WAIT","WAITS","WAIVE","WAKE","WAKED","WAKEN","WAKER","WAKES","WALE","WALED","WALER","WALES","WALK","WALKS","WALL","WALLA","WALLS","WALLY","WALTZ","WAME","WAMES","WAMUS","WAN","WAND","WANDS","WANE","WANED","WANES","WANEY","WANK","WANKS","WANLY","WANS","WANT","WANTS","WANY","WAP","WAPS","WAR","WARB","WARBS","WARD","WARDS","WARE","WARED","WARES","WARK","WARKS","WARM","WARMS","WARN","WARNS","WARP","WARPS","WARS","WARST","WART","WARTS","WARTY","WARY","WAS","WASH","WASHY","WASP","WASPS","WASPY","WAST","WASTE","WASTS","WAT","WATAP","WATCH","WATER","WATS","WATT","WATTS","WAUGH","WAUK","WAUKS","WAUL","WAULS","WAUR","WAVE","WAVED","WAVER","WAVES","WAVEY","WAVY","WAW","WAWL","WAWLS","WAWS","WAX","WAXED","WAXEN","WAXER","WAXES","WAY","WAYS","WE","WEAK","WEAL","WEALD","WEALS","WEAN","WEANS","WEAR","WEARS","WEARY","WEAVE","WEB","WEBBY","WEBER","WEBS","WECHT","WED","WEDEL","WEDGE","WEDGY","WEDS","WEE","WEED","WEEDS","WEEDY","WEEK","WEEKS","WEEL","WEEN","WEENS","WEENY","WEEP","WEEPS","WEEPY","WEER","WEEST","WEET","WEETS","WEEVE","WEFT","WEFTS","WEIGH","WEIR","WEIRD","WEIRS","WEKA","WEKAS","WELD","WELDS","WELL","WELLS","WELLY","WELSH","WELT","WELTS","WEM","WEMS","WEN","WENCH","WEND","WENDS","WENS","WENT","WEPT","WERE","WERT","WEST","WESTS","WET","WETLY","WETS","WHA","WHAM","WHAMO","WHAMS","WHANG","WHAP","WHAPS","WHARE","WHAT","WHATS","WHAUP","WHEAL","WHEAT","WHEEL","WHEEN","WHEEP","WHELK","WHELM","WHELP","WHEN","WHENS","WHERE","WHET","WHETS","WHEW","WHEWS","WHEYS","WHICH","WHID","WHIDS","WHIFF","WHIG","WHIGS","WHILE","WHIM","WHIMS","WHIN","WHINE","WHINS","WHINY","WHIP","WHIPS","WHIPT","WHIR","WHIRL","WHIRR","WHIRS","WHISH","WHISK","WHIST","WHIT","WHITE","WHITS","WHITY","WHIZ","WHIZZ","WHO","WHOA","WHOM","WHOMP","WHOOF","WHOOP","WHOP","WHOPS","WHORE","WHORL","WHORT","WHOSE","WHOSO","WHUMP","WHUP","WHUPS","WHY","WHYS","WICE","WICH","WICHS","WICK","WICKS","WIDE","WIDER","WIDOW","WIDTH","WIELD","WIFE","WIFED","WIFES","WIFEY","WIFTY","WIG","WIGAN","WIGGY","WIGS","WILD","WILDS","WILE","WILED","WILES","WILL","WILLS","WILLY","WILT","WILTS","WILY","WIMP","WIMPS","WIMPY","WIN","WINCE","WINCH","WIND","WINDS","WINDY","WINE","WINED","WINES","WINEY","WING","WINGS","WINGY","WINK","WINKS","WINO","WINOS","WINS","WINY","WINZE","WIPE","WIPED","WIPER","WIPES","WIRE","WIRED","WIRER","WIRES","WIRRA","WIRY","WIS","WISE","WISED","WISER","WISES","WISH","WISHA","WISHT","WISP","WISPS","WISPY","WISS","WIST","WISTS","WIT","WITAN","WITCH","WITE","WITED","WITES","WITH","WITHE","WITHY","WITS","WITT","WITTY","WIVE","WIVED","WIVER","WIVES","WIZEN","WIZES","WO","WOAD","WOADS","WOALD","WOCK","WOCKS","WODGE","WOE","WOES","WOFUL","WOG","WOGS","WOK","WOKE","WOKEN","WOKS","WOLD","WOLDS","WOLF","WOLFS","WOLVE","WOMAN","WOMB","WOMBS","WOMBY","WOMEN","WOMYN","WON","WONK","WONKS","WONKY","WONS","WONT","WONTS","WOO","WOOD","WOODS","WOODY","WOOED","WOOER","WOOF","WOOFS","WOOL","WOOLS","WOOLY","WOON","WOONS","WOOPS","WOOS","WOOSH","WOOST","WOOZY","WOP","WOPS","WORD","WORDS","WORDY","WORE","WORK","WORKS","WORLD","WORM","WORMS","WORMY","WORN","WORRY","WORSE","WORST","WORTH","WOS","WOST","WOT","WOTS","WOULD","WOUND","WOVE","WOVEN","WOW","WOWED","WOWS","WRACK","WRANG","WRAP","WRAPS","WRAPT","WRATH","WREAK","WRECK","WREN","WRENS","WREST","WRICK","WRIED","WRIER","WRIES","WRING","WRIST","WRIT","WRITE","WRITS","WRONG","WROTE","WROTH","WRUNG","WRY","WRYER","WRYLY","WUD","WUDDY","WUSS","WUSSY","WYE","WYES","WYLE","WYLED","WYLES","WYND","WYNDS","WYNN","WYNNS","WYNS","WYTE","WYTED","WYTES",
+  "XEBEC","XENIA","XENIC","XENON","XERIC","XEROX","XERUS","XI","XIS","XYLAN","XYLEM","XYLOL","XYLYL","XYSTI","XYSTS",
+  "YACK","YACKS","YAFF","YAFFS","YAG","YAGER","YAGI","YAGIS","YAGS","YAH","YAHOO","YAHS","YAK","YAKS","YALD","YAM","YAMEN","YAMS","YAMUN","YANG","YANGS","YANK","YANKS","YAP","YAPOK","YAPON","YAPS","YAR","YARD","YARDS","YARE","YARN","YARNS","YAUDS","YAULD","YAUP","YAUPS","YAW","YAWED","YAWEY","YAWL","YAWLS","YAWN","YAWNS","YAWP","YAWPS","YAWS","YAY","YAYS","YE","YEA","YEAH","YEAHS","YEAN","YEANS","YEAR","YEARN","YEARS","YEAS","YEAST","YECH","YECHS","YECHY","YED","YEGG","YEGGS","YEH","YELK","YELKS","YELL","YELLS","YELP","YELPS","YEN","YENS","YENTA","YENTE","YEP","YEPS","YERBA","YERK","YERKS","YES","YESES","YET","YETI","YETIS","YETT","YETTS","YEUK","YEUKS","YEUKY","YEW","YEWS","YID","YIDS","YIELD","YILL","YILLS","YIN","YINS","YIP","YIPE","YIPES","YIPS","YIRD","YIRDS","YIRR","YIRRS","YIRTH","YLEM","YLEMS","YOB","YOBBO","YOBS","YOCK","YOCKS","YOD","YODE","YODEL","YODH","YODHS","YODLE","YODS","YOGA","YOGAS","YOGEE","YOGH","YOGHS","YOGI","YOGIC","YOGIN","YOGIS","YOKE","YOKED","YOKEL","YOKES","YOLK","YOLKS","YOLKY","YOM","YOMIM","YON","YOND","YONI","YONIS","YORE","YOU","YOUK","YOUKS","YOUNG","YOUNGS","YOUR","YOURN","YOURS","YOUSE","YOUTH","YOW","YOWE","YOWED","YOWES","YOWIE","YOWL","YOWLS","YOWS","YU","YUAN","YUANS","YUCA","YUCAS","YUCCH","YUCCA","YUCK","YUCKS","YUCKY","YUGA","YUGAS","YUK","YUKKY","YUKS","YULE","YULES","YUM","YUMMY","YUP","YUPON","YUPPY","YUPS","YURT","YURTA","YURTS","YUS","YWIS",
+  "ZAG","ZAGS","ZANY","ZAP","ZAPS","ZARF","ZARFS","ZAX","ZAXES","ZEA","ZEAL","ZEALS","ZEAS","ZEBEC","ZEBRA","ZEBUS","ZED","ZEDS","ZEE","ZEES","ZEIN","ZEINS","ZEK","ZEKS","ZEP","ZEPS","ZERK","ZERKS","ZERO","ZEROS","ZEST","ZESTS","ZESTY","ZETA","ZETAS","ZIG","ZIGS","ZILL","ZILLA","ZILLS","ZIN","ZINC","ZINCS","ZINCY","ZINE","ZINEB","ZINES","ZING","ZINGS","ZINGY","ZINKY","ZINS","ZIP","ZIPPY","ZIPS","ZITI","ZITIS","ZIT","ZITS","ZIZIT","ZLOTE","ZLOTY","ZOA","ZOAEA","ZOBO","ZOBUS","ZOEAE","ZOEAL","ZOEAS","ZOIC","ZONA","ZONAE","ZONAL","ZONE","ZONED","ZONER","ZONES","ZONK","ZONKS","ZOO","ZOOEA","ZOOID","ZOOKS","ZOOM","ZOOMS","ZOON","ZOONS","ZOOT","ZOOTY","ZOOY","ZORI","ZORIL","ZORIS","ZOUK","ZOUKS","ZOWIE","ZYGA","ZYME","ZYMES"
+];
+
+function buildHiveFullDictionary() {
+  const set = new Set(HIVE_WORD_BANK);
+  if (typeof CHILDRENS_DICTIONARY === "object") {
+    Object.keys(CHILDRENS_DICTIONARY).forEach((w) => {
+      const up = w.toUpperCase();
+      if (/^[A-Z]{3,}$/.test(up)) set.add(up);
+    });
+  }
+  return Array.from(set);
+}
+
+function generateDynamicHiveSet(iterNum) {
+  const dict = buildHiveFullDictionary();
+  const vowels = ["A", "E", "I", "O", "U"];
+  const consonants = ["R", "S", "T", "L", "N", "D", "C", "M", "P", "H", "B", "G", "K", "W"];
+
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const pickedVowels = shuffleArray(vowels).slice(0, 2);
+    const pickedCons = shuffleArray(consonants).slice(0, 5);
+    const all7 = shuffleArray([...pickedVowels, ...pickedCons]);
+    const center = all7[0];
+    const outer = all7.slice(1);
+    const allowed = new Set(all7);
+
+    const valid = dict.filter((w) => {
+      if (w.length < 3 || !w.includes(center)) return false;
+      for (let i = 0; i < w.length; i++) {
+        if (!allowed.has(w[i])) return false;
+      }
+      return true;
+    });
+
+    if (valid.length >= 12) {
+      return {
+        id: `h-auto-${iterNum}-${center}${outer.join("")}`,
+        center,
+        outer,
+        valid,
+        autoIter: iterNum
+      };
+    }
+  }
+  // Safe high-yield fallback
+  return {
+    id: `h-auto-${iterNum}-S`,
+    center: "S",
+    outer: ["T", "A", "R", "E", "L", "N"],
+    valid: dict.filter((w) => w.length >= 3 && w.includes("S") && /^[STARELN]+$/.test(w)),
+    autoIter: iterNum
+  };
+}
+
+let hiveState = { setObj: null, word: "", found: [] };
 
 function initHiveGame() {
-  const nextIdx = pickUnseenArcadeIndex("hive", HIVE_SETS.length, hiveState.setIdx);
-  hiveState = { setIdx: nextIdx, word: "", found: [] };
-  document.getElementById("hive-status").textContent = "Find 3+ words to master this hive!";
+  const seen = getArcadeSeenList("hive");
+  const curId = hiveState.setObj ? hiveState.setObj.id : "";
+  const unseenStarter = HIVE_SETS.filter((s) => !seen.includes(s.id) && s.id !== curId);
+  let chosen;
+
+  if (unseenStarter.length > 0) {
+    chosen = unseenStarter[Math.floor(Math.random() * unseenStarter.length)];
+  } else {
+    const nextIter = advanceArcadeIteration("hive");
+    chosen = generateDynamicHiveSet(nextIter);
+  }
+
+  hiveState = { setObj: chosen, word: "", found: [] };
+  document.getElementById("hive-status").textContent = chosen.autoIter
+    ? `✨ Auto-Hive #${chosen.autoIter} — find 3+ words to master!`
+    : "Find 3+ words to master this hive!";
   renderHive();
 }
 
 function renderHive() {
-  if (hiveState.setIdx < 0) hiveState.setIdx = pickUnseenArcadeIndex("hive", HIVE_SETS.length, -1);
-  const curSet = HIVE_SETS[hiveState.setIdx];
+  if (!hiveState.setObj) {
+    initHiveGame();
+    return;
+  }
+  const curSet = hiveState.setObj;
   document.getElementById("hive-current").textContent = hiveState.word || "Tap letters...";
   const box = document.getElementById("hive-letters");
   if (!box) return;
@@ -2792,15 +3031,23 @@ function hiveBackspace() {
 }
 
 function submitHiveWord() {
-  const curSet = HIVE_SETS[hiveState.setIdx];
+  const curSet = hiveState.setObj;
+  if (!curSet) return;
   const w = hiveState.word.toUpperCase();
   const st = document.getElementById("hive-status");
+  const allowed = new Set([curSet.center, ...curSet.outer]);
+  const onlyAllowedLetters = w.split("").every((ch) => allowed.has(ch));
+  const isValidInBank =
+    curSet.valid.includes(w) ||
+    (onlyAllowedLetters && HIVE_WORD_BANK.includes(w)) ||
+    (onlyAllowedLetters && typeof CHILDRENS_DICTIONARY === "object" && !!CHILDRENS_DICTIONARY[w.toLowerCase()]);
+
   if (w.length < 3 || !w.includes(curSet.center)) {
     st.textContent = `Include the gold letter "${curSet.center}" (3+ letters)!`;
-  } else if (curSet.valid.includes(w) && !hiveState.found.includes(w)) {
+  } else if (isValidInBank && !hiveState.found.includes(w)) {
     hiveState.found.push(w);
     if (hiveState.found.length >= 3) {
-      markArcadeItemSeen("hive", hiveState.setIdx);
+      markArcadeItemSeen("hive", curSet.id);
       st.textContent = `🐝 Awesome! ${w} (${hiveState.found.length} found) — Hive mastered! Tap 🔄 New anytime.`;
     } else {
       st.textContent = `🐝 Great word: ${w}! (${hiveState.found.length} found)`;
@@ -2812,35 +3059,85 @@ function submitHiveWord() {
   renderHive();
 }
 
-/* --- GAME 4: PREFIX, ROOT & SUFFIX BUILDER (15 PUZZLES, NO REPEATS) --- */
+/* --- GAME 4: PREFIX, ROOT & SUFFIX BUILDER (STARTER + AUTO-SYNTHESIZED POOL) --- */
 const MORPHEME_PUZZLES = [
-  { clue: "Build the word that means 'not familiar':", answer: "unfamiliar", choices: ["unfamiliar", "refamiliar", "familiarless"] },
-  { clue: "Build the word that means 'to read again':", answer: "reread", choices: ["reread", "unread", "readful"] },
-  { clue: "Build the word that means 'full of peace':", answer: "peaceful", choices: ["peaceful", "unpeace", "peaceless"] },
-  { clue: "Build the word that means 'without care':", answer: "careless", choices: ["careless", "careful", "recare"] },
-  { clue: "Build the word that means 'to view before':", answer: "preview", choices: ["preview", "review", "misview"] },
-  { clue: "Build the word that means 'not able to be stopped':", answer: "unstoppable", choices: ["unstoppable", "restoppable", "stopless"] },
-  { clue: "Build the word that means 'to spell wrongly':", answer: "misspell", choices: ["misspell", "unspell", "spellful"] },
-  { clue: "Build the word that means 'an instrument to see far away':", answer: "telescope", choices: ["telescope", "microscope", "chronometer"] },
-  { clue: "Build the word that means 'the study of living things':", answer: "biology", choices: ["biology", "geology", "chronology"] },
-  { clue: "Build the word that means 'to organize again':", answer: "reorganize", choices: ["reorganize", "disorganize", "unorganize"] },
-  { clue: "Build the word that means 'not agreeing':", answer: "disagree", choices: ["disagree", "reagree", "agreeful"] },
-  { clue: "Build the word that means 'the state of being kind':", answer: "kindness", choices: ["kindness", "kindless", "unkind"] },
-  { clue: "Build the word that means 'water heated deep underground':", answer: "hydrothermal", choices: ["hydrothermal", "photosynthesis", "biomimicry"] },
-  { clue: "Build the word that means 'able to be read':", answer: "readable", choices: ["readable", "readless", "misread"] },
-  { clue: "Build the word that means 'a scientist who studies plants':", answer: "botanist", choices: ["botanist", "astronomer", "chronometer"] }
+  { id: "m-0", clue: "Build the word that means 'not familiar':", answer: "unfamiliar", choices: ["unfamiliar", "refamiliar", "familiarless"] },
+  { id: "m-1", clue: "Build the word that means 'to read again':", answer: "reread", choices: ["reread", "unread", "readful"] },
+  { id: "m-2", clue: "Build the word that means 'full of peace':", answer: "peaceful", choices: ["peaceful", "unpeace", "peaceless"] },
+  { id: "m-3", clue: "Build the word that means 'without care':", answer: "careless", choices: ["careless", "careful", "recare"] },
+  { id: "m-4", clue: "Build the word that means 'to view before':", answer: "preview", choices: ["preview", "review", "misview"] },
+  { id: "m-5", clue: "Build the word that means 'not able to be stopped':", answer: "unstoppable", choices: ["unstoppable", "restoppable", "stopless"] },
+  { id: "m-6", clue: "Build the word that means 'to spell wrongly':", answer: "misspell", choices: ["misspell", "unspell", "spellful"] },
+  { id: "m-7", clue: "Build the word that means 'an instrument to see far away':", answer: "telescope", choices: ["telescope", "microscope", "chronometer"] },
+  { id: "m-8", clue: "Build the word that means 'the study of living things':", answer: "biology", choices: ["biology", "geology", "chronology"] },
+  { id: "m-9", clue: "Build the word that means 'to organize again':", answer: "reorganize", choices: ["reorganize", "disorganize", "unorganize"] },
+  { id: "m-10", clue: "Build the word that means 'not agreeing':", answer: "disagree", choices: ["disagree", "reagree", "agreeful"] },
+  { id: "m-11", clue: "Build the word that means 'the state of being kind':", answer: "kindness", choices: ["kindness", "kindless", "unkind"] },
+  { id: "m-12", clue: "Build the word that means 'water heated deep underground':", answer: "hydrothermal", choices: ["hydrothermal", "photosynthesis", "biomimicry"] },
+  { id: "m-13", clue: "Build the word that means 'able to be read':", answer: "readable", choices: ["readable", "readless", "misread"] },
+  { id: "m-14", clue: "Build the word that means 'a scientist who studies plants':", answer: "botanist", choices: ["botanist", "astronomer", "chronometer"] }
 ];
-let morphIdx = -1;
+
+const MORPHEME_GENERATOR_BANK = [
+  { root: "write", affix: "re-", answer: "rewrite", meaning: "to write again", wrongs: ["unwrite", "writeless"] },
+  { root: "heat", affix: "pre-", answer: "preheat", meaning: "to heat before cooking", wrongs: ["reheat", "heatless"] },
+  { root: "happy", affix: "un-", answer: "unhappy", meaning: "not happy", wrongs: ["rehappy", "happyless"] },
+  { root: "fear", affix: "-less", answer: "fearless", meaning: "without fear", wrongs: ["fearful", "unfear"] },
+  { root: "hope", affix: "-ful", answer: "hopeful", meaning: "full of hope", wrongs: ["hopeless", "rehope"] },
+  { root: "like", affix: "dis-", answer: "dislike", meaning: "to not like", wrongs: ["relike", "likeless"] },
+  { root: "tell", affix: "re-", answer: "retell", meaning: "to tell a story again", wrongs: ["untell", "tellful"] },
+  { root: "lock", affix: "un-", answer: "unlock", meaning: "to open a lock (opposite of lock)", wrongs: ["relock", "lockless"] },
+  { root: "joy", affix: "-ful", answer: "joyful", meaning: "full of joy", wrongs: ["joyless", "unjoy"] },
+  { root: "end", affix: "-less", answer: "endless", meaning: "without an end", wrongs: ["endful", "reend"] },
+  { root: "dark", affix: "-ness", answer: "darkness", meaning: "the state of being dark", wrongs: ["darkless", "undark"] },
+  { root: "break", affix: "-able", answer: "breakable", meaning: "able to be broken", wrongs: ["breakless", "unbreak"] },
+  { root: "trust", affix: "mis-", answer: "mistrust", meaning: "to wrongly trust or lack trust", wrongs: ["retrust", "trustless"] },
+  { root: "fiction", affix: "non-", answer: "nonfiction", meaning: "writing that is not fiction (true facts)", wrongs: ["refiction", "fictionless"] },
+  { root: "marine", affix: "sub-", answer: "submarine", meaning: "a vessel that travels under the sea", wrongs: ["premarine", "marineless"] },
+  { root: "graph", affix: "auto-", answer: "autograph", meaning: "a signature written by oneself", wrongs: ["telegraph", "geograph"] },
+  { root: "phone", affix: "tele-", answer: "telephone", meaning: "a device to carry sound far away", wrongs: ["microphone", "autophone"] },
+  { root: "logy", affix: "geo-", answer: "geology", meaning: "the study of Earth and rocks", wrongs: ["biology", "chronology"] },
+  { root: "build", affix: "re-", answer: "rebuild", meaning: "to build again", wrongs: ["unbuild", "buildless"] },
+  { root: "help", affix: "-ful", answer: "helpful", meaning: "full of help", wrongs: ["helpless", "rehelp"] }
+];
+
+function getMorphemePool() {
+  const generated = MORPHEME_GENERATOR_BANK.map((b, i) => ({
+    id: `m-auto-${i}`,
+    clue: `Build the word that means '${b.meaning}':`,
+    answer: b.answer,
+    choices: [b.answer, ...b.wrongs]
+  }));
+  return [...MORPHEME_PUZZLES, ...generated];
+}
+
+let morphState = { puzzle: null, iter: 1 };
 
 function nextMorphemePuzzle() {
-  morphIdx = pickUnseenArcadeIndex("morpheme", MORPHEME_PUZZLES.length, morphIdx);
+  const pool = getMorphemePool();
+  const seen = getArcadeSeenList("morpheme");
+  const curId = morphState.puzzle ? morphState.puzzle.id : "";
+  let unseen = pool.filter((p) => !seen.includes(p.id) && p.id !== curId);
+  let iter = getArcadeIteration("morpheme");
+
+  if (unseen.length === 0) {
+    const stu = getCurrentStudent();
+    if (stu && stu.arcadeSeen) stu.arcadeSeen.morpheme = [];
+    iter = advanceArcadeIteration("morpheme");
+    unseen = pool.filter((p) => p.id !== curId);
+  }
+
+  morphState = { puzzle: unseen[Math.floor(Math.random() * unseen.length)] || pool[0], iter };
   renderMorphemeGame();
 }
 
 function renderMorphemeGame() {
-  if (morphIdx < 0) morphIdx = pickUnseenArcadeIndex("morpheme", MORPHEME_PUZZLES.length, -1);
-  const p = MORPHEME_PUZZLES[morphIdx];
-  document.getElementById("morph-clue").textContent = p.clue;
+  if (!morphState.puzzle) {
+    nextMorphemePuzzle();
+    return;
+  }
+  const p = morphState.puzzle;
+  document.getElementById("morph-clue").textContent = `${p.clue}${morphState.iter > 1 ? ` (Iteration ${morphState.iter})` : ""}`;
   document.getElementById("morph-status").textContent = "";
   document.getElementById("morph-options").innerHTML = shuffleArray(p.choices)
     .map((c) => `<button class="btn btn-secondary" onclick="checkMorph('${c}')">${c}</button>`)
@@ -2848,57 +3145,119 @@ function renderMorphemeGame() {
 }
 
 function checkMorph(choice) {
-  const p = MORPHEME_PUZZLES[morphIdx];
+  const p = morphState.puzzle;
+  if (!p) return;
   if (choice === p.answer) {
-    markArcadeItemSeen("morpheme", morphIdx);
+    markArcadeItemSeen("morpheme", p.id);
     const done = getArcadeSeenList("morpheme").length;
-    document.getElementById("morph-status").textContent = `✅ Correct! "${p.answer}" matches the clue. (${done}/${MORPHEME_PUZZLES.length}) Tap 🔄 Next!`;
+    const total = getMorphemePool().length;
+    document.getElementById("morph-status").textContent = `✅ Correct! "${p.answer}" matches the clue. (${done}/${total}) Tap 🔄 Next!`;
   } else {
     document.getElementById("morph-status").textContent = "💡 Try another word part combination!";
   }
 }
 
-/* --- GAME 5: SHADES OF MEANING CONNECTIONS (5 FULL BOARDS, NO REPEATS) --- */
+/* --- GAME 5: SHADES OF MEANING CONNECTIONS (5 STARTER + AUTO-REMIXED BOARDS) --- */
 const CONN_BOARDS = [
-  [
-    { label: "Gentle Wind", words: ["BREEZE", "PUFF", "DRAFT", "ZEPHYR"] },
-    { label: "Strong Storm Wind", words: ["GALE", "GUST", "TEMPEST", "SQUALL"] },
-    { label: "Text Features", words: ["CAPTION", "HEADING", "DIAGRAM", "GLOSSARY"] },
-    { label: "Story Elements", words: ["SETTING", "THEME", "PLOT", "CONFLICT"] }
-  ],
-  [
-    { label: "Ways to Look Closely", words: ["PEER", "SCAN", "INSPECT", "SCRUTINIZE"] },
-    { label: "Ways to Speak Softly", words: ["WHISPER", "MURMUR", "MUTTER", "MUMBLE"] },
-    { label: "Water Movements", words: ["DRIZZLE", "CURRENT", "TIDE", "SURGE"] },
-    { label: "Compound Words", words: ["SUNLIGHT", "ROOFTOP", "BACKPACK", "GUIDEBOOK"] }
-  ],
-  [
-    { label: "Positive Character Traits", words: ["PATIENT", "GENEROUS", "RESOURCEFUL", "LOYAL"] },
-    { label: "Figurative Language", words: ["SIMILE", "METAPHOR", "HYPERBOLE", "IDIOM"] },
-    { label: "95% Reading Strategies", words: ["INFER", "SUMMARIZE", "VISUALIZE", "CONNECT"] },
-    { label: "Reference Tools", words: ["DICTIONARY", "ATLAS", "THESAURUS", "INDEX"] }
-  ],
-  [
-    { label: "Small / Tiny Shades", words: ["TINY", "PETITE", "MINUTE", "MICROSCOPIC"] },
-    { label: "Huge / Big Shades", words: ["GIANT", "MASSIVE", "ENORMOUS", "VAST"] },
-    { label: "Prefixes Meaning 'Not'", words: ["UN-", "DIS-", "NON-", "IM-"] },
-    { label: "Greek Science Roots", words: ["BIO", "CHRON", "PHOTO", "TELE"] }
-  ],
-  [
-    { label: "Author's Purposes", words: ["PERSUADE", "INFORM", "ENTERTAIN", "EXPLAIN"] },
-    { label: "Coastal Ecosystem Words", words: ["MANGROVE", "KELP", "HARBOUR", "ESTUARY"] },
-    { label: "Neutral / Calm Verbs", words: ["PROPOSE", "SUGGEST", "NOTE", "EXPLAINED"] },
-    { label: "Urgent / Forceful Verbs", words: ["DEMAND", "INSIST", "URGE", "COMMAND"] }
-  ]
+  {
+    id: "c-0",
+    groups: [
+      { label: "Gentle Wind", words: ["BREEZE", "PUFF", "DRAFT", "ZEPHYR"] },
+      { label: "Strong Storm Wind", words: ["GALE", "GUST", "TEMPEST", "SQUALL"] },
+      { label: "Text Features", words: ["CAPTION", "HEADING", "DIAGRAM", "GLOSSARY"] },
+      { label: "Story Elements", words: ["SETTING", "THEME", "PLOT", "CONFLICT"] }
+    ]
+  },
+  {
+    id: "c-1",
+    groups: [
+      { label: "Ways to Look Closely", words: ["PEER", "SCAN", "INSPECT", "SCRUTINIZE"] },
+      { label: "Ways to Speak Softly", words: ["WHISPER", "MURMUR", "MUTTER", "MUMBLE"] },
+      { label: "Water Movements", words: ["DRIZZLE", "CURRENT", "TIDE", "SURGE"] },
+      { label: "Compound Words", words: ["SUNLIGHT", "ROOFTOP", "BACKPACK", "GUIDEBOOK"] }
+    ]
+  },
+  {
+    id: "c-2",
+    groups: [
+      { label: "Positive Character Traits", words: ["PATIENT", "GENEROUS", "RESOURCEFUL", "LOYAL"] },
+      { label: "Figurative Language", words: ["SIMILE", "METAPHOR", "HYPERBOLE", "IDIOM"] },
+      { label: "95% Reading Strategies", words: ["INFER", "SUMMARIZE", "VISUALIZE", "CONNECT"] },
+      { label: "Reference Tools", words: ["DICTIONARY", "ATLAS", "THESAURUS", "INDEX"] }
+    ]
+  },
+  {
+    id: "c-3",
+    groups: [
+      { label: "Small / Tiny Shades", words: ["TINY", "PETITE", "MINUTE", "MICROSCOPIC"] },
+      { label: "Huge / Big Shades", words: ["GIANT", "MASSIVE", "ENORMOUS", "VAST"] },
+      { label: "Prefixes Meaning 'Not'", words: ["UN-", "DIS-", "NON-", "IM-"] },
+      { label: "Greek Science Roots", words: ["BIO", "CHRON", "PHOTO", "TELE"] }
+    ]
+  },
+  {
+    id: "c-4",
+    groups: [
+      { label: "Author's Purposes", words: ["PERSUADE", "INFORM", "ENTERTAIN", "EXPLAIN"] },
+      { label: "Coastal Ecosystem Words", words: ["MANGROVE", "KELP", "HARBOUR", "ESTUARY"] },
+      { label: "Neutral / Calm Verbs", words: ["PROPOSE", "SUGGEST", "NOTE", "EXPLAINED"] },
+      { label: "Urgent / Forceful Verbs", words: ["DEMAND", "INSIST", "URGE", "COMMAND"] }
+    ]
+  }
 ];
-let connState = { boardIdx: -1, groups: [], solved: [], selected: [], tiles: [] };
+
+const EXTRA_CONN_GROUPS = [
+  { label: "Story Genres", words: ["FABLE", "MYSTERY", "BIOGRAPHY", "FANTASY"] },
+  { label: "Parts of Speech", words: ["NOUN", "VERB", "ADJECTIVE", "ADVERB"] },
+  { label: "Contrast Signal Words", words: ["UNLIKE", "HOWEVER", "WHEREAS", "ALTHOUGH"] },
+  { label: "Cause & Effect Signals", words: ["BECAUSE", "THEREFORE", "SINCE", "RESULT"] },
+  { label: "Natural Habitats", words: ["WETLAND", "DESERT", "CANOPY", "TUNDRA"] },
+  { label: "Weather Instruments", words: ["RADAR", "COMPASS", "BAROMETER", "VANE"] },
+  { label: "Renewable Energy", words: ["SOLAR", "TIDAL", "WIND", "HYDRO"] },
+  { label: "Shades of Happy", words: ["CHEERFUL", "JOYFUL", "THRILLED", "ECSTATIC"] },
+  { label: "Shades of Fast", words: ["BRISK", "SWIFT", "RAPID", "FRANTIC"] },
+  { label: "Compound School Words", words: ["NOTEBOOK", "BOOKSHELF", "CLASSROOM", "CROSSWALK"] }
+];
+
+function generateDynamicConnBoard(iterNum) {
+  const allGroups = [...CONN_BOARDS.flatMap((b) => b.groups), ...EXTRA_CONN_GROUPS];
+  const shuffled = shuffleArray(allGroups);
+  const picked = [];
+  const usedWords = new Set();
+
+  for (const g of shuffled) {
+    if (picked.length === 4) break;
+    if (g.words.some((w) => usedWords.has(w))) continue;
+    picked.push(g);
+    g.words.forEach((w) => usedWords.add(w));
+  }
+
+  return {
+    id: `c-auto-${iterNum}-${Date.now().toString().slice(-4)}`,
+    label: `Auto-Board #${iterNum} (Fresh Mix)`,
+    groups: picked
+  };
+}
+
+let connState = { boardId: "", label: "", groups: [], solved: [], selected: [], tiles: [] };
 
 function initConnGame() {
-  const nextIdx = pickUnseenArcadeIndex("connections", CONN_BOARDS.length, connState.boardIdx);
-  const groups = CONN_BOARDS[nextIdx];
-  const tiles = shuffleArray(groups.flatMap((g) => g.words));
-  connState = { boardIdx: nextIdx, groups, solved: [], selected: [], tiles };
-  document.getElementById("conn-status").textContent = `Board ${nextIdx + 1} of ${CONN_BOARDS.length}`;
+  const seen = getArcadeSeenList("connections");
+  const unseenStarter = CONN_BOARDS.filter((b) => !seen.includes(b.id) && b.id !== connState.boardId);
+  let chosen;
+
+  if (unseenStarter.length > 0) {
+    const pick = unseenStarter[Math.floor(Math.random() * unseenStarter.length)];
+    const num = CONN_BOARDS.findIndex((b) => b.id === pick.id) + 1;
+    chosen = { id: pick.id, label: `Board ${num} of ${CONN_BOARDS.length}`, groups: pick.groups };
+  } else {
+    const nextIter = advanceArcadeIteration("connections");
+    chosen = generateDynamicConnBoard(nextIter);
+  }
+
+  const tiles = shuffleArray(chosen.groups.flatMap((g) => g.words));
+  connState = { boardId: chosen.id, label: chosen.label, groups: chosen.groups, solved: [], selected: [], tiles };
+  document.getElementById("conn-status").textContent = chosen.label;
   renderConnGame();
 }
 
@@ -2919,7 +3278,8 @@ function renderConnGame() {
     .filter((w) => !solvedWords.has(w))
     .map((w) => {
       const sel = connState.selected.includes(w);
-      return `<button class="conn-tile ${sel ? "selected" : ""}" onclick="toggleConnWord('${w}')">${w}</button>`;
+      const longCls = w.length >= 9 ? " long-word" : "";
+      return `<button class="conn-tile${longCls}${sel ? " selected" : ""}" onclick="toggleConnWord('${w}')">${w}</button>`;
     })
     .join("");
 }
@@ -2941,7 +3301,7 @@ function submitConnGuess() {
     connState.solved.push(match);
     connState.selected = [];
     if (connState.solved.length === connState.groups.length) {
-      markArcadeItemSeen("connections", connState.boardIdx);
+      markArcadeItemSeen("connections", connState.boardId);
       st.textContent = "🎉 Board solved! Tap 🔄 Reset for a brand-new Connections board!";
     } else {
       st.textContent = `🎉 Found group: ${match.label}!`;
@@ -2952,35 +3312,77 @@ function submitConnGuess() {
   renderConnGame();
 }
 
-/* --- GAME 6: CLOZE CONTEXT DETECTIVE (15 PUZZLES, NO REPEATS) --- */
+/* --- GAME 6: CLOZE CONTEXT DETECTIVE (STARTER + AUTO-MINED DICTIONARY/PASSAGE POOL) --- */
 const CLOZE_PUZZLES = [
-  { sentence: "Unlike the noisy playground, the reading corner was _____ and calm.", answer: "peaceful", choices: ["peaceful", "fierce", "unfamiliar"] },
-  { sentence: "We checked the map _____ in our guidebook to see what the trail symbols meant.", answer: "legend", choices: ["legend", "gale", "drizzle"] },
-  { sentence: "The scout bee's waggle dance gives exact _____ to the nectar-rich flowers.", answer: "directions", choices: ["directions", "erosion", "shavings"] },
-  { sentence: "Engineers used _____ to copy the kingfisher's beak when redesigning the bullet train.", answer: "biomimicry", choices: ["biomimicry", "erosion", "connotation"] },
-  { sentence: "Because the spring inside the pocket watch was so _____, Leo handled it with tweezers.", answer: "delicate", choices: ["delicate", "outdated", "iconic"] },
-  { sentence: "Dense mangrove roots slow typhoon waves and protect coastal villages from soil _____.", answer: "erosion", choices: ["erosion", "nectar", "drizzle"] },
-  { sentence: "When the wind strengthened from a gentle breeze into a fierce _____, we sought shelter.", answer: "gale", choices: ["gale", "current", "gleam"] },
-  { sentence: "Rather than glancing quickly, the scientist had to _____ every detail under the lens.", answer: "scrutinize", choices: ["scrutinize", "discard", "vanish"] },
-  { sentence: "Bright city skyscrapers can _____ migrating songbirds that navigate by the stars.", answer: "disorient", choices: ["disorient", "preserve", "propose"] },
-  { sentence: "Unlike a harsh demand, a calmly _____ idea invites everyone to discuss it together.", answer: "proposed", choices: ["proposed", "scoffed", "tapered"] },
-  { sentence: "Because the jellyfish was _____, faint light passed right through its glowing body.", answer: "translucent", choices: ["translucent", "concrete", "sheltered"] },
-  { sentence: "In the dark ocean depths, vent bacteria use _____ instead of sunlight to make food.", answer: "chemosynthesis", choices: ["chemosynthesis", "evaporation", "biodiversity"] },
-  { sentence: "Lina was so _____ that she happily shared half of her apples with Ben.", answer: "generous", choices: ["generous", "hesitant", "careless"] },
-  { sentence: "Maya flipped to the _____ at the back of her book to look up an unfamiliar science term.", answer: "glossary", choices: ["glossary", "pavilion", "vessel"] },
-  { sentence: "Packing native _____ tightly together helps a pocket forest grow ten times faster.", answer: "saplings", choices: ["saplings", "collisions", "fractures"] }
+  { id: "cl-0", sentence: "Unlike the noisy playground, the reading corner was _____ and calm.", answer: "peaceful", choices: ["peaceful", "fierce", "unfamiliar"] },
+  { id: "cl-1", sentence: "We checked the map _____ in our guidebook to see what the trail symbols meant.", answer: "legend", choices: ["legend", "gale", "drizzle"] },
+  { id: "cl-2", sentence: "The scout bee's waggle dance gives exact _____ to the nectar-rich flowers.", answer: "directions", choices: ["directions", "erosion", "shavings"] },
+  { id: "cl-3", sentence: "Engineers used _____ to copy the kingfisher's beak when redesigning the bullet train.", answer: "biomimicry", choices: ["biomimicry", "erosion", "connotation"] },
+  { id: "cl-4", sentence: "Because the spring inside the pocket watch was so _____, Leo handled it with tweezers.", answer: "delicate", choices: ["delicate", "outdated", "iconic"] },
+  { id: "cl-5", sentence: "Dense mangrove roots slow typhoon waves and protect coastal villages from soil _____.", answer: "erosion", choices: ["erosion", "nectar", "drizzle"] },
+  { id: "cl-6", sentence: "When the wind strengthened from a gentle breeze into a fierce _____, we sought shelter.", answer: "gale", choices: ["gale", "current", "gleam"] },
+  { id: "cl-7", sentence: "Rather than glancing quickly, the scientist had to _____ every detail under the lens.", answer: "scrutinize", choices: ["scrutinize", "discard", "vanish"] },
+  { id: "cl-8", sentence: "Bright city skyscrapers can _____ migrating songbirds that navigate by the stars.", answer: "disorient", choices: ["disorient", "preserve", "propose"] },
+  { id: "cl-9", sentence: "Unlike a harsh demand, a calmly _____ idea invites everyone to discuss it together.", answer: "proposed", choices: ["proposed", "scoffed", "tapered"] },
+  { id: "cl-10", sentence: "Because the jellyfish was _____, faint light passed right through its glowing body.", answer: "translucent", choices: ["translucent", "concrete", "sheltered"] },
+  { id: "cl-11", sentence: "In the dark ocean depths, vent bacteria use _____ instead of sunlight to make food.", answer: "chemosynthesis", choices: ["chemosynthesis", "evaporation", "biodiversity"] },
+  { id: "cl-12", sentence: "Lina was so _____ that she happily shared half of her apples with Ben.", answer: "generous", choices: ["generous", "hesitant", "careless"] },
+  { id: "cl-13", sentence: "Maya flipped to the _____ at the back of her book to look up an unfamiliar science term.", answer: "glossary", choices: ["glossary", "pavilion", "vessel"] },
+  { id: "cl-14", sentence: "Packing native _____ tightly together helps a pocket forest grow ten times faster.", answer: "saplings", choices: ["saplings", "collisions", "fractures"] }
 ];
-let clozeIdx = -1;
+
+function getClozePool() {
+  const pool = [...CLOZE_PUZZLES];
+  const existingAnswers = new Set(pool.map((p) => p.answer.toLowerCase()));
+
+  // Auto-generate additional context-clue sentences from CHILDRENS_DICTIONARY
+  if (typeof CHILDRENS_DICTIONARY === "object") {
+    const allKeys = Object.keys(CHILDRENS_DICTIONARY);
+    allKeys.forEach((word) => {
+      if (existingAnswers.has(word)) return;
+      const entry = CHILDRENS_DICTIONARY[word];
+      if (!entry || !entry.def) return;
+      const samePos = allKeys.filter((k) => k !== word && CHILDRENS_DICTIONARY[k].pos === entry.pos);
+      const distractors = shuffleArray(samePos.length >= 2 ? samePos : allKeys.filter((k) => k !== word)).slice(0, 2);
+      const cleanDef = entry.def.replace(/\.$/, "");
+      pool.push({
+        id: `cl-dict-${word}`,
+        sentence: `Which vocabulary word means: "${cleanDef}"?`,
+        answer: word,
+        choices: [word, ...distractors]
+      });
+    });
+  }
+  return pool;
+}
+
+let clozeState = { puzzle: null, iter: 1 };
 
 function nextClozePuzzle() {
-  clozeIdx = pickUnseenArcadeIndex("cloze", CLOZE_PUZZLES.length, clozeIdx);
+  const pool = getClozePool();
+  const seen = getArcadeSeenList("cloze");
+  const curId = clozeState.puzzle ? clozeState.puzzle.id : "";
+  let unseen = pool.filter((p) => !seen.includes(p.id) && p.id !== curId);
+  let iter = getArcadeIteration("cloze");
+
+  if (unseen.length === 0) {
+    const stu = getCurrentStudent();
+    if (stu && stu.arcadeSeen) stu.arcadeSeen.cloze = [];
+    iter = advanceArcadeIteration("cloze");
+    unseen = pool.filter((p) => p.id !== curId);
+  }
+
+  clozeState = { puzzle: unseen[Math.floor(Math.random() * unseen.length)] || pool[0], iter };
   renderClozeGame();
 }
 
 function renderClozeGame() {
-  if (clozeIdx < 0) clozeIdx = pickUnseenArcadeIndex("cloze", CLOZE_PUZZLES.length, -1);
-  const p = CLOZE_PUZZLES[clozeIdx];
-  document.getElementById("cloze-sentence").textContent = p.sentence;
+  if (!clozeState.puzzle) {
+    nextClozePuzzle();
+    return;
+  }
+  const p = clozeState.puzzle;
+  document.getElementById("cloze-sentence").textContent = `${p.sentence}${clozeState.iter > 1 ? ` (Iteration ${clozeState.iter})` : ""}`;
   document.getElementById("cloze-status").textContent = "";
   document.getElementById("cloze-options").innerHTML = shuffleArray(p.choices)
     .map((c) => `<button class="btn btn-secondary" onclick="checkCloze('${c}')">${c}</button>`)
@@ -2988,11 +3390,13 @@ function renderClozeGame() {
 }
 
 function checkCloze(choice) {
-  const p = CLOZE_PUZZLES[clozeIdx];
+  const p = clozeState.puzzle;
+  if (!p) return;
   if (choice === p.answer) {
-    markArcadeItemSeen("cloze", clozeIdx);
+    markArcadeItemSeen("cloze", p.id);
     const done = getArcadeSeenList("cloze").length;
-    document.getElementById("cloze-status").textContent = `✅ Spot on! "${p.answer}" fits the context clues. (${done}/${CLOZE_PUZZLES.length}) Tap 🔄 Next!`;
+    const total = getClozePool().length;
+    document.getElementById("cloze-status").textContent = `✅ Spot on! "${p.answer}" fits the context clues. (${done}/${total}) Tap 🔄 Next!`;
   } else {
     document.getElementById("cloze-status").textContent = "💡 Re-read the context clues in the sentence!";
   }
@@ -3000,7 +3404,9 @@ function checkCloze(choice) {
 
 function openWordGamesPage() {
   stopReadAloud();
+  if (!Array.isArray(state.navHistory)) state.navHistory = [];
   state.navHistory.push({ activeTab: state.activeTab, gamesPageOpen: false });
+  state.navForwardHistory = [];
   state.gamesPageOpen = true;
   document.getElementById("active-workspace").classList.add("hidden");
   document.getElementById("word-games-page").classList.remove("hidden");
@@ -3010,6 +3416,25 @@ function openWordGamesPage() {
   nextMorphemePuzzle();
   initConnGame();
   nextClozePuzzle();
+  updateBackButtonVisibility();
+  saveState();
+  scrollToTopNow();
+}
+
+function closeWordGamesPage() {
+  if (!Array.isArray(state.navForwardHistory)) state.navForwardHistory = [];
+  state.navForwardHistory.push({ activeTab: state.activeTab, gamesPageOpen: true });
+  if (Array.isArray(state.navHistory) && state.navHistory.length > 0) {
+    const top = state.navHistory[state.navHistory.length - 1];
+    if (!top.gamesPageOpen && top.activeTab === state.activeTab) {
+      state.navHistory.pop();
+    }
+  }
+  state.gamesPageOpen = false;
+  document.getElementById("word-games-page").classList.add("hidden");
+  document.getElementById("active-workspace").classList.remove("hidden");
+  updateBackButtonVisibility();
+  saveState();
   scrollToTopNow();
 }
 
