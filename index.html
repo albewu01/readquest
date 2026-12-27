@@ -19,7 +19,7 @@
           <p>Grade 4 MAP Reading 2–5 AERO Practice, Vocabulary Detective &amp; Class Reading Wall</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <span class="pill blue">Classes 4W (23) &amp; 4S (24)</span>
+          <span class="pill blue">4 Demo Reading Levels</span>
           <span class="pill green">iPad Classroom Ready</span>
         </div>
       </div>
@@ -30,11 +30,11 @@
             <span class="pill blue" style="margin-bottom:8px;">🎓 Student Login</span>
             <h2 style="margin:4px 0 6px; font-size:1.32rem;">Welcome Back, Readers!</h2>
             <p style="margin:0 0 14px; color:var(--muted); font-size:0.92rem;">
-              Select your name (listed by first name) or enter your short code like <strong>4W01</strong> or <strong>4S01</strong>.
+              Select a demo reader level or enter a short code from <strong>DEMO01</strong> to <strong>DEMO04</strong>.
             </p>
 
             <label for="gateway-student-select" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:6px;">
-              1. Find Your Name
+              1. Choose a Level Profile
             </label>
             <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
               <select id="gateway-student-select" style="flex:1; min-width:210px;"></select>
@@ -42,10 +42,10 @@
             </div>
 
             <label for="gateway-qr-input" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:6px;">
-              2. Or Type Your Class Code / Scan QR
+              2. Or Type Your Code / Scan QR
             </label>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input id="gateway-qr-input" type="text" placeholder="e.g. 4W01 or 4S05" style="flex:1; min-width:160px; text-transform:uppercase;" onkeydown="if(event.key==='Enter') loginWithQr(this.value)" />
+              <input id="gateway-qr-input" type="text" placeholder="e.g. DEMO01 – DEMO04" style="flex:1; min-width:160px; text-transform:uppercase;" onkeydown="if(event.key==='Enter') loginWithQr(this.value)" />
               <button class="btn btn-secondary" onclick="loginWithQr(document.getElementById('gateway-qr-input').value)">Sign In</button>
             </div>
             <p id="gateway-student-msg" style="margin:8px 0 0; font-size:0.85rem; color:var(--danger); font-weight:700;"></p>
@@ -144,9 +144,9 @@
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
             <div>
-              <h2 style="margin:0 0 4px;">🌟 Today's Reading Plan</h2>
-              <p style="margin:0; color:var(--muted); font-size:0.95rem;">
-                Do your activities in order, complete the Reading Log at the end, and then play games on the arcade page!
+              <h2 style="margin:0 0 4px;">📊 MAP Reading 2–5 AERO Analytics &amp; Demo Roster</h2>
+              <p style="margin:0; color:var(--muted); font-size:0.9rem;">
+                <strong>4 Placeholder Levels</strong> (DEMO01–DEMO04) • Tap column headers to sort or use filters below.
               </p>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -169,10 +169,16 @@
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div>
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <span id="quest-strand-badge" class="pill blue">Strand</span>
-                <span id="student-test-ready-badge" class="test-ready-badge hidden">📝 Test-Ready Mode (MAP AERO Conditions)</span>
-              </div>
+              <label for="filter-class-select" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">🏫 Group</label>
+              <select id="filter-class-select" style="width:100%;" onchange="setTeacherClassFilter(this.value)">
+                <option value="ALL">All Demo Levels (4)</option>
+                <option value="DEMO">Demo Group (4)</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-search-input" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">🔎 Search Name / Code</label>
+              <input id="filter-search-input" type="text" placeholder="Level or DEMO01..." style="width:100%;" oninput="updateTeacherFilter('search', this.value)" />
+            </div>
               <h2 id="quest-title" style="margin:6px 0 2px;">Passage Title</h2>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">

@@ -1,29 +1,12 @@
 /* =====================================================================
-   ReadQuest Studio — Data, Passages & Kid's Dictionary (data.js)
-   ===================================================================== */
-
-/* =====================================================================
-   1. CLASS 4W (23) & CLASS 4S (24) REAL ROSTER — ORDERED BY FIRST NAME
+   1. PLACEHOLDER DEMO ROSTER — 4 READING LEVELS (PRIVACY-SAFE)
    ===================================================================== */
 const RAW_STUDENTS = [
-  // Class 4W (23 students)
-  ["4W","Chan, Adrian",204,61,203,206,203],["4W","Young, Amelia",208,70,210,205,209],["4W","Wong, Ayu",201,54,204,198,201],
-  ["4W","Li, Charlotte",178,11,180,176,178],["4W","Kan, Chester",183,18,185,182,182],["4W","Lam, Chloe",212,77,214,209,213],
-  ["4W","Ng, Ethan",196,43,198,194,196],["4W","Ho, Hannah",206,66,208,207,203],["4W","Tam, Isaac",192,34,190,195,191],
-  ["4W","Lau, Jasper",199,49,201,197,199],["4W","Cheung, Kayla",215,82,216,213,216],["4W","Mak, Leo",190,30,192,188,190],
-  ["4W","Tse, Lucas",203,58,201,205,203],["4W","Wu, Martin",207,68,209,204,208],["4W","Chow, Maya",210,74,212,211,207],
-  ["4W","Yuen, Nathan",194,38,196,193,193],["4W","Tang, Olivia",218,86,219,216,219],["4W","Fong, Owen",188,26,190,186,188],
-  ["4W","Kwok, Ryan",197,45,195,199,197],["4W","Siu, Serena",205,63,207,204,204],["4W","Poon, Sophia",211,75,213,208,212],
-  ["4W","Lu, William",181,15,183,180,180],["4W","Tsang, Zoe",200,51,202,199,199],
-  // Class 4S (24 students)
-  ["4S","Yip, Amelia",192,34,195,186,192],["4S","Baptiste, Andre",195,40,212,185,195],["4S","Yeung, Charlotte",200,51,207,209,178],
-  ["4S","Liu, Clara",179,12,178,184,177],["4S","Li, Cody",195,40,193,189,201],["4S","Chan, Harvey",227,94,223,224,235],
-  ["4S","Yeh, Hazel",193,36,194,205,186],["4S","Chan, Hewitt",209,70,199,213,209],["4S","Cheung, Ian",222,90,221,224,221],
-  ["4S","Gu, Ivan",215,81,217,213,217],["4S","Lo, Jacque",183,18,177,193,184],["4S","Turnough, Jayden",186,22,191,172,190],
-  ["4S","Kwan, Jorge",220,88,219,221,217],["4S","Chu, Kebius",197,45,199,200,192],["4S","Poon, Maren",189,28,192,179,190],
-  ["4S","Leung, Moei",209,70,204,215,210],["4S","Cheung, Noah",180,14,172,184,180],["4S","Fang, Oliver",191,32,187,199,188],
-  ["4S","Krapels, Pearl",223,91,237,220,215],["4S","Manrai, Ravya",207,66,203,209,208],["4S","Chan, Ronan",202,56,205,192,207],
-  ["4S","Larsson, Skyler",193,36,192,194,192],["4S","Wang, Yi",211,74,204,221,212],["4S","Li, Yi Ki",218,85,220,216,218]
+  // 4 Placeholder Users across MAP Reading 2–5 AERO proficiency levels
+  ["DEMO", "Level 1 — EAL Foundation", 168, 5, 170, 169, 165],
+  ["DEMO", "Level 2 — Approaching G4", 190, 30, 193, 186, 191],
+  ["DEMO", "Level 3 — On-Level G4", 204, 60, 201, 206, 205],
+  ["DEMO", "Level 4 — Stretch Scholar", 221, 89, 224, 218, 222]
 ].map(([classId, name, rit, percentile, lit, info, vocab]) => ({ classId, name, rit, percentile, lit, info, vocab }));
 
 function getFirstName(fullName) {
@@ -42,12 +25,15 @@ function formatFirstLastName(fullName) {
 }
 
 function buildInitialRoster() {
-  const grouped = { "4W": [], "4S": [] };
-  RAW_STUDENTS.forEach((s) => grouped[s.classId].push(s));
+  const grouped = {};
+  RAW_STUDENTS.forEach((s) => {
+    if (!grouped[s.classId]) grouped[s.classId] = [];
+    grouped[s.classId].push(s);
+  });
 
   const roster = [];
-  ["4W", "4S"].forEach((cls) => {
-    grouped[cls].sort((a, b) => getFirstName(a.name).localeCompare(getFirstName(b.name)));
+  Object.keys(grouped).forEach((cls) => {
+    grouped[cls].sort((a, b) => a.rit - b.rit || getFirstName(a.name).localeCompare(getFirstName(b.name)));
     grouped[cls].forEach((s, idx) => {
       const num = String(idx + 1).padStart(2, "0");
       const code = `${cls}${num}`;
