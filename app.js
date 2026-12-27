@@ -1,7 +1,7 @@
 /* =====================================================================
    4. APP STATE & PERSISTENCE (+ GOOGLE SHEETS CLOUD SYNC)
    ===================================================================== */
-const STORAGE_KEY = "readquest_studio_v10_state";
+const STORAGE_KEY = "readquest_studio_v11_state";
 
 // Paste your deployed Google Apps Script Web App URL between the quotes below:
 const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbxcQx4mEMHwW1DTDBZ23-x5wKEKbMUzk8M4pw0V5MxKtfKggRo9son5l0PnCjE18Mtz/exec";
@@ -211,7 +211,10 @@ const INITIAL_WALL_LOGS = [
 function loadInitialState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved && Array.isArray(saved.roster) && saved.roster.length >= 1 && Array.isArray(saved.dailyAreas)) {
+    const freshRoster = buildInitialRoster();
+    const freshIds = freshRoster.map((s) => s.id).join(",");
+    const savedIds = saved && Array.isArray(saved.roster) ? saved.roster.map((s) => s.id).join(",") : "";
+    if (saved && savedIds === freshIds && Array.isArray(saved.dailyAreas)) {
       // Sync expanded passage texts & stretchPassages from INITIAL_DAILY_AREAS without losing progress
       saved.dailyAreas.forEach((area) => {
         const defArea = INITIAL_DAILY_AREAS.find((a) => a.areaId === area.areaId);
@@ -385,10 +388,10 @@ function populateSignInGateway() {
   const sel = document.getElementById("gateway-student-select");
   if (!sel) return;
   const sorted = [...state.roster].sort((a, b) =>
-    formatFirstLastName(a.name).localeCompare(formatFirstLastName(b.name))
+    a.rit - b.rit || formatFirstLastName(a.name).localeCompare(formatFirstLastName(b.name))
   );
   sel.innerHTML = sorted
-    .map((s) => `<option value="${s.id}">${formatFirstLastName(s.name)} (${s.classId} • ${s.qrCode})</option>`)
+    .map((s) => `<option value="${s.id}">${formatFirstLastName(s.name)} (${s.qrCode} • ${s.rit} RIT)</option>`)
     .join("");
 }
 
@@ -409,7 +412,7 @@ function loginWithQr(rawCode) {
   );
   const msgEl = document.getElementById("gateway-student-msg");
   if (!found) {
-    if (msgEl) msgEl.textContent = `Code "${rawCode}" not found. Try e.g. 4W01 or 4S01.`;
+    if (msgEl) msgEl.textContent = `Code "${rawCode}" not found. Try DEMO01, DEMO02, DEMO03, or DEMO04.`;
     return;
   }
   if (msgEl) msgEl.textContent = "";
@@ -1723,7 +1726,7 @@ function renderTeacherDashboard() {
   const qrFilterLabel = document.getElementById("qr-filter-label");
   if (qrFilterLabel) {
     qrFilterLabel.textContent =
-      state.teacherClassFilter === "ALL" ? "All Classes (4W & 4S)" : `Class ${state.teacherClassFilter}`;
+      state.teacherClassFilter === "ALL" ? "All Demo Levels (DEMO01–DEMO04)" : `Group ${state.teacherClassFilter}`;
   }
 
   if (qrGrid) {
@@ -2952,7 +2955,7 @@ function renderHeader() {
 
   if (state.role === "teacher") {
     titleEl.textContent = "ReadQuest Studio — Teacher View";
-    subEl.textContent = "Class 4W & 4S MAP Reading 2–5 AERO Analytics";
+    subEl.textContent = "MAP Reading 2–5 AERO Demo Analytics (4 Levels)";
     if (hudRow) hudRow.classList.add("hidden");
     return;
   }
