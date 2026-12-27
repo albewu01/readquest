@@ -1305,8 +1305,8 @@ const INITIAL_DAILY_AREAS = [
             explanation: "Upward competition for light and reduced soil evaporation accelerate growth.",
             strategyHint: {
               strategy: "Monitoring Comprehension",
-              text: "Trace the cause-and-effect sentence starting with 'By packing native saplings tightly' to see the two mechanisms at work.",
-              textZh: "策略提示——理解监控：顺着“By packing native saplings tightly”这句话，找出加速生长的两个原因。"
+              text: "Trace the cause-and-effect sentence starting with 'Crowded side by side' to see the two mechanisms at work.",
+              textZh: "策略提示——理解监控：顺着“Crowded side by side”这句话，找出加速生长的两个原因。"
             }
           },
           {
