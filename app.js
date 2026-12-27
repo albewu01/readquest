@@ -9,7 +9,7 @@
 const STORAGE_KEY = "readquest_studio_v8_state";
 
 // Paste your deployed Google Apps Script Web App URL between the quotes below:
-const CLOUD_SYNC_URL = "";
+const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbxcQx4mEMHwW1DTDBZ23-x5wKEKbMUzk8M4pw0V5MxKtfKggRo9son5l0PnCjE18Mtz/exec";
 
 let cloudSyncStatus = CLOUD_SYNC_URL ? "Cloud Sync Ready" : "Local Mode (Add Sheet URL)";
 let cloudSyncTimer = null;
