@@ -1,7 +1,7 @@
 /* =====================================================================
    4. APP STATE & PERSISTENCE (+ GOOGLE SHEETS CLOUD SYNC)
    ===================================================================== */
-const STORAGE_KEY = "readquest_studio_v12_state";
+const STORAGE_KEY = "readquest_studio_v13_state";
 
 // Paste your deployed Google Apps Script Web App URL between the quotes below:
 const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbxcQx4mEMHwW1DTDBZ23-x5wKEKbMUzk8M4pw0V5MxKtfKggRo9son5l0PnCjE18Mtz/exec";
@@ -215,14 +215,17 @@ function loadInitialState() {
     const freshIds = freshRoster.map((s) => s.id).join(",");
     const savedIds = saved && Array.isArray(saved.roster) ? saved.roster.map((s) => s.id).join(",") : "";
     if (saved && savedIds === freshIds && Array.isArray(saved.dailyAreas)) {
-      // Sync expanded passage texts & stretchPassages from INITIAL_DAILY_AREAS without losing progress
+      // Sync expanded passage texts & 4-tier passage arrays from INITIAL_DAILY_AREAS without losing progress
       saved.dailyAreas.forEach((area) => {
         const defArea = INITIAL_DAILY_AREAS.find((a) => a.areaId === area.areaId);
         if (!defArea) return;
+        if (!Array.isArray(area.approachingPassages) || area.approachingPassages.length === 0) {
+          area.approachingPassages = defArea.approachingPassages || [];
+        }
         if (!Array.isArray(area.stretchPassages) || area.stretchPassages.length === 0) {
           area.stretchPassages = defArea.stretchPassages;
         }
-        ["standardPassages", "stretchPassages", "foundationPassages"].forEach((key) => {
+        ["approachingPassages", "standardPassages", "stretchPassages", "foundationPassages"].forEach((key) => {
           if (!Array.isArray(area[key]) || !Array.isArray(defArea[key])) return;
           area[key].forEach((p) => {
             const match = defArea[key].find((dp) => dp.title === p.title);
@@ -546,7 +549,7 @@ function shouldShowInlineEmojiClues() {
   if (state.testReadyMode) return false;
   if (state.band === "stretch-g4") return false;
   if (state.band === "eal-foundation") return state.visualCluesOn !== false;
-  if (state.band === "core-g4") return !!state.visualCluesOn;
+  if (state.band === "approaching-g4" || state.band === "core-g4") return !!state.visualCluesOn;
   return false;
 }
 
@@ -585,12 +588,17 @@ function changeL1(lang) {
 }
 
 /* =====================================================================
-   7. TODAY'S READING PLAN (3-TIER PROGRESSIVE, PRIORITY-ORDERED, ZERO REPEATS)
+   7. TODAY'S READING PLAN (4-TIER PROGRESSIVE, PRIORITY-ORDERED, ZERO REPEATS)
    ===================================================================== */
 function getStudentAreaPool(area, bandOrFoundation) {
   if (bandOrFoundation === true || bandOrFoundation === "eal-foundation") {
     return area.foundationPassages && area.foundationPassages.length > 0
       ? area.foundationPassages
+      : area.standardPassages;
+  }
+  if (bandOrFoundation === "approaching-g4") {
+    return area.approachingPassages && area.approachingPassages.length > 0
+      ? area.approachingPassages
       : area.standardPassages;
   }
   if (bandOrFoundation === "stretch-g4") {
@@ -851,7 +859,7 @@ function renderLab() {
 
   const visualBtn = document.getElementById("btn-visual-clues");
   if (visualBtn) {
-    const showToggle = !state.testReadyMode && state.band === "core-g4";
+    const showToggle = !state.testReadyMode && (state.band === "approaching-g4" || state.band === "core-g4");
     visualBtn.classList.toggle("hidden", !showToggle);
     visualBtn.classList.toggle("active", !!state.visualCluesOn);
     visualBtn.textContent = state.visualCluesOn ? "🖼️ Visual Clues: ON" : "🖼️ Visual Clues";
@@ -1302,14 +1310,7 @@ function changeQuestion(delta) {
         stu.seenPassageTitles.push(p.title);
       }
       stu.activityBestScores[state.activeQuest.areaId] = Math.max(
-        stu.activityBestScores[state.activeQuest.areaId] || 0,
-        correctCount
-      );
-      stu.passedDailyPassage = true;
-      updateStudentArcadeUnlock(stu);
-      stu.readingMinutes = (stu.readingMinutes || 15) + 5;
-
-      // Automatic Mastery Level-Up
+      // Automatic Mastery Level-Up across all 4 reading bands
       if (stu.band !== "stretch-g4") {
         const acc = stu.questionsAnswered > 0 ? stu.questionsCorrect / stu.questionsAnswered : 0;
         const seenAfter = new Set(stu.seenPassageTitles || []);
@@ -1320,15 +1321,22 @@ function changeQuestion(delta) {
         const hitMasteryStreak = stu.hintlessStreak >= 3 && acc >= 0.85;
 
         if (allBandStrandsDone || hitMasteryStreak) {
-          const nextBand = stu.band === "eal-foundation" ? "core-g4" : "stretch-g4";
-          const nextLabel = nextBand === "core-g4" ? "Developing Grade 4" : "Stretch Grade 4/5";
+          const bandOrder = ["eal-foundation", "approaching-g4", "core-g4", "stretch-g4"];
+          const bandNames = {
+            "approaching-g4": "Level 2 — Approaching Grade 4",
+            "core-g4": "Level 3 — On-Level Grade 4",
+            "stretch-g4": "Level 4 — Stretch Grade 4/5"
+          };
+          const curIdx = bandOrder.indexOf(stu.band);
+          const nextBand = bandOrder[Math.min(bandOrder.length - 1, curIdx + 1)];
+          const nextLabel = bandNames[nextBand] || nextBand;
           stu.band = nextBand;
           state.band = nextBand;
           state.visualCluesOn = false;
           stu.completedActivities = (stu.completedActivities || []).filter((id) => id === "daily-reading-log");
           state.levelUpBannerMsg = allBandStrandsDone
             ? `🚀 Level Up! You completed every passage in your band and unlocked ${nextLabel} passages!`
-            : `🔥 Mastery Level Up! Your ${stu.hintlessStreak}-passage Hintless Streak unlocked ${nextLabel} challenge passages!`;
+            : `🔥 Mastery Level Up! Your ${stu.hintlessStreak}-passage Hintless Streak unlocked ${nextLabel} passages!`;
         }
       }
     }
@@ -1621,7 +1629,7 @@ function getStudentQrLoginUrl(qrCode) {
 }
 
 function adjustStudentBand(studentId, delta) {
-  const bands = ["eal-foundation", "core-g4", "stretch-g4"];
+  const bands = ["eal-foundation", "approaching-g4", "core-g4", "stretch-g4"];
   const stu = state.roster.find((s) => s.id === studentId);
   if (!stu) return;
   const curIdx = bands.indexOf(stu.band);
@@ -1674,6 +1682,7 @@ function renderTeacherDashboard() {
     (sum, a) =>
       sum +
       a.standardPassages.length +
+      (a.approachingPassages ? a.approachingPassages.length : 0) +
       (a.foundationPassages ? a.foundationPassages.length : 0) +
       (a.stretchPassages ? a.stretchPassages.length : 0),
     0
@@ -1698,7 +1707,7 @@ function renderTeacherDashboard() {
 
   const poolPill = document.getElementById("pool-count-pill");
   if (poolPill) {
-    poolPill.textContent = `Pool: ${totalPassages} Passages (3 Tiers)`;
+    poolPill.textContent = `Pool: ${totalPassages} Passages (4 Tiers)`;
     poolPill.className = "pill blue";
   }
 
@@ -1736,21 +1745,22 @@ function renderTeacherDashboard() {
   });
 
   const bandLabelMap = {
-    "eal-foundation": "Foundation / EAL",
-    "core-g4": "Developing G4",
-    "stretch-g4": "Stretch G4"
+    "eal-foundation": "Lvl 1 • Foundation",
+    "approaching-g4": "Lvl 2 • Approaching",
+    "core-g4": "Lvl 3 • On-Level",
+    "stretch-g4": "Lvl 4 • Stretch"
   };
 
   if (tbody) {
     tbody.innerHTML = rows
       .map((s) => {
         const hStreak = s.hintlessStreak || 0;
-        const isStretchCandidate = s.band === "core-g4" && hStreak >= 3;
+        const isStretchCandidate = (s.band === "approaching-g4" || s.band === "core-g4") && hStreak >= 3;
         const streakCell =
           hStreak > 0
             ? `<span class="pill ${isStretchCandidate ? "green" : "purple"}" title="${
                 isStretchCandidate
-                  ? "Strong hintless streak in Developing G4 — consider moving up to Stretch G4"
+                  ? "Strong hintless streak — consider promoting up one reading level"
                   : "Consecutive passages solved 3/3 on first attempt with 0 hints"
               }" style="font-size:0.78rem;">🔥 ${hStreak}${isStretchCandidate ? " ⬆️" : ""}</span>`
             : `<span style="color:var(--muted);">0</span>`;
@@ -2388,6 +2398,8 @@ function ensureUnseenPassageForStudent(area, band, seenSet) {
   const targetArr =
     band === "eal-foundation"
       ? area.foundationPassages
+      : band === "approaching-g4"
+      ? (area.approachingPassages = area.approachingPassages || [])
       : band === "stretch-g4"
       ? (area.stretchPassages = area.stretchPassages || [])
       : area.standardPassages;
@@ -2397,6 +2409,9 @@ function ensureUnseenPassageForStudent(area, band, seenSet) {
 
   const generated = autoGenerateAdaptivePassage(area.areaId, band, seenSet);
   if (generated) {
+    if (band === "approaching-g4") {
+      generated.skill = generated.skill.replace("Auto-Adaptive", "Auto-Adaptive Approaching");
+    }
     targetArr.push(generated);
     state.autoGeneratedCount = (state.autoGeneratedCount || 0) + 1;
     saveState();
@@ -2440,6 +2455,9 @@ function addCustomDailyPassage() {
 
   if (level === "foundation") {
     area.foundationPassages.unshift(newEntry);
+  } else if (level === "approaching") {
+    area.approachingPassages = area.approachingPassages || [];
+    area.approachingPassages.unshift(newEntry);
   } else if (level === "stretch") {
     area.stretchPassages = area.stretchPassages || [];
     area.stretchPassages.unshift(newEntry);

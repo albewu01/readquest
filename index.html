@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ReadQuest Studio — Grade 4 MAP Reading &amp; Book Hook Hub</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <div class="app-shell">
@@ -113,9 +113,10 @@
         <div id="band-selector-group" class="control-group">
           <span class="control-label">🎯 Learner Band:</span>
           <select id="band-select" onchange="changeBand(this.value)">
-            <option value="eal-foundation">Foundation / Severely EAL (BR–185 RIT)</option>
-            <option value="core-g4" selected>Developing Grade 4 (186–205 RIT)</option>
-            <option value="stretch-g4">On-Level &amp; Stretch Grade 4 (206–227 RIT)</option>
+            <option value="eal-foundation">Level 1 — Foundation / EAL (BR–185 RIT)</option>
+            <option value="approaching-g4">Level 2 — Approaching Grade 4 (186–196 RIT)</option>
+            <option value="core-g4" selected>Level 3 — On-Level Grade 4 (197–209 RIT)</option>
+            <option value="stretch-g4">Level 4 — Stretch Grade 4/5 (210+ RIT)</option>
           </select>
         </div>
 
@@ -300,10 +301,11 @@
             <div>
               <label for="filter-band-select" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">🎯 Reading Band</label>
               <select id="filter-band-select" style="width:100%;" onchange="updateTeacherFilter('band', this.value)">
-                <option value="ALL">All Bands</option>
-                <option value="eal-foundation">Foundation / EAL (BR–185)</option>
-                <option value="core-g4">Developing G4 (186–205)</option>
-                <option value="stretch-g4">Stretch G4 (206–227)</option>
+                <option value="ALL">All 4 Levels</option>
+                <option value="eal-foundation">Lvl 1 • Foundation / EAL (BR–185)</option>
+                <option value="approaching-g4">Lvl 2 • Approaching G4 (186–196)</option>
+                <option value="core-g4">Lvl 3 • On-Level G4 (197–209)</option>
+                <option value="stretch-g4">Lvl 4 • Stretch G4/5 (210+)</option>
               </select>
             </div>
             <div>
@@ -382,9 +384,10 @@
                     <option value="main-idea">Main Idea &amp; Author's Purpose</option>
                   </select>
                   <select id="custom-level-select">
-                    <option value="foundation">Foundation / Severely EAL (BR–185)</option>
-                    <option value="standard" selected>Developing Grade 4 (186–205)</option>
-                    <option value="stretch">Stretch Grade 4/5 (206–227+)</option>
+                    <option value="foundation">Level 1 — Foundation / EAL (BR–185)</option>
+                    <option value="approaching">Level 2 — Approaching G4 (186–196)</option>
+                    <option value="standard" selected>Level 3 — On-Level G4 (197–209)</option>
+                    <option value="stretch">Level 4 — Stretch G4/5 (210+)</option>
                   </select>
                 </div>
                 <input id="custom-passage-title" type="text" placeholder="Passage Title" style="width:100%; margin-bottom:8px;" />
@@ -519,7 +522,7 @@
     <button id="fab-word-games" class="fab-games locked hidden" onclick="handleArcadeTrigger()">🔒 Word Games</button>
   </div>
 
-  <script src="data.js?v=12"></script>
-  <script src="app.js?v=12"></script>
+  <script src="data.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

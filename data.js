@@ -81,7 +81,14 @@ function buildInitialRoster() {
     grouped[cls].forEach((s, idx) => {
       const num = String(idx + 1).padStart(2, "0");
       const code = `${cls}${num}`;
-      const band = s.rit <= 185 ? "eal-foundation" : s.rit <= 205 ? "core-g4" : "stretch-g4";
+      const band =
+        s.rit <= 185
+          ? "eal-foundation"
+          : s.rit <= 196
+          ? "approaching-g4"
+          : s.rit <= 209
+          ? "core-g4"
+          : "stretch-g4";
 
       const strands = [
         { name: "Informational Text", score: s.info },
@@ -96,7 +103,7 @@ function buildInitialRoster() {
         hintsByStrategy["Monitoring Comprehension"] = 2 + (seed % 2);
         hintsByStrategy["Visualizing"] = 1 + (seed % 2);
         hintsByStrategy["Determining Importance"] = seed % 2;
-      } else if (band === "core-g4") {
+      } else if (band === "approaching-g4" || band === "core-g4") {
         const topStrat =
           strands[0].name === "Literature"
             ? "Making Inferences"
@@ -119,7 +126,9 @@ function buildInitialRoster() {
       if (band === "stretch-g4") {
         hintlessStreak = 2 + (seed % 4);
       } else if (band === "core-g4") {
-        hintlessStreak = s.rit >= 200 ? 3 + (seed % 2) : seed % 3;
+        hintlessStreak = s.rit >= 204 ? 3 + (seed % 2) : seed % 3;
+      } else if (band === "approaching-g4") {
+        hintlessStreak = s.rit >= 194 ? 2 + (seed % 2) : seed % 2;
       } else {
         hintlessStreak = seed % 4 === 0 ? 1 : 0;
       }
@@ -186,6 +195,92 @@ const INITIAL_DAILY_AREAS = [
     strand: "Literature",
     typeClass: "type-literary",
     badgeClass: "literary",
+    approachingPassages: [
+      {
+        difficulty: 1,
+        title: "The Rainy-Day Paper Boat",
+        skill: "Approaching Literature • Character Feelings & Sequence",
+        text: "Heavy afternoon rain tapped against the classroom window, canceling our outdoor recess. Sam sighed and rested his chin on his desk because he had been looking forward to soccer all week. Seeing his gloomy face, Mia tore a clean sheet from her notebook and folded it into a crisp paper boat.\n\nAt dismissal, the rain slowed to a light drizzle, leaving a bright stream rushing along the school courtyard drain. Sam and Mia launched two paper boats side by side and cheered as they raced past the garden bench. By the time Sam's mom arrived with an umbrella, he had completely forgotten about missing soccer.",
+        evidenceWords: ["gloomy", "folded", "drizzle", "launched", "cheered"],
+        questions: [
+          {
+            stem: "Why was Sam feeling gloomy at the start of the story?",
+            options: ["Heavy rain canceled outdoor recess and soccer", "He lost his umbrella on the bus", "He forgot to bring his notebook"],
+            answer: 0,
+            explanation: "Sam sighed because rain canceled recess and he had wanted to play soccer all week.",
+            strategyHint: {
+              strategy: "Making Inferences",
+              text: "Look at what happened right before Sam sighed and rested his chin on his desk.",
+              textZh: "策略提示——推论：看看山姆叹气并托着下巴之前发生了什么事。"
+            }
+          },
+          {
+            stem: "What does Mia's action show about her character?",
+            options: ["She is thoughtful and tries to cheer up her friend", "She dislikes playing soccer", "She wants to leave school early"],
+            answer: 0,
+            explanation: "Mia noticed Sam was gloomy and made paper boats to help him have fun.",
+            strategyHint: {
+              strategy: "Connecting",
+              text: "Think about why a friend would make a game when someone else looks sad.",
+              textZh: "策略提示——建立联系：想想为什么朋友会在你难过时为你折纸船做游戏。"
+            }
+          },
+          {
+            stem: "How did Sam's mood change by the end of the passage?",
+            options: ["He went from disappointed to cheerful and excited", "He stayed upset all afternoon", "He became afraid of the rain"],
+            answer: 0,
+            explanation: "Racing the paper boats made him cheer and forget about missing soccer.",
+            strategyHint: {
+              strategy: "Summarizing",
+              text: "Compare Sam's feelings in the first paragraph with how he acts in the last sentence.",
+              textZh: "策略提示——总结：对比第一段和最后一句中山姆的心情变化。"
+            }
+          }
+        ]
+      },
+      {
+        difficulty: 2,
+        title: "The Missing Library Bookmark",
+        skill: "Approaching Literature • Problem & Solution",
+        text: "When Leo opened his backpack after lunch, his heart sank. The hand-painted dragon bookmark his grandfather had given him was gone! Leo checked every pocket twice, worried it had fallen out somewhere on the busy hallway stairs.\n\nInstead of giving up, Leo retraced his steps calmly from the cafeteria back to the school library. Near the comic book shelf, he spotted a bright red tassel peeking out from under a wooden chair. Leo tucked the bookmark safely inside his pencil case and smiled all the way back to class.",
+        evidenceWords: ["backpack", "retraced", "calmly", "tassel", "safely"],
+        questions: [
+          {
+            stem: "Why was the dragon bookmark so important to Leo?",
+            options: ["His grandfather had given it to him", "It was needed to enter the cafeteria", "It belonged to the school librarian"],
+            answer: 0,
+            explanation: "The passage says it was a hand-painted bookmark from his grandfather.",
+            strategyHint: {
+              strategy: "Questioning",
+              text: "Ask 'Who gave Leo the bookmark?' and scan the first paragraph for that detail.",
+              textZh: "策略提示——提问：问问自己“书签是谁送给利奥的？”，在第一段找答案。"
+            }
+          },
+          {
+            stem: "How did Leo solve his problem?",
+            options: ["He stayed calm and retraced his steps back to the library", "He bought a brand-new bookmark", "He asked his grandfather to paint another one"],
+            answer: 0,
+            explanation: "Leo calmly retraced his steps and found the bookmark under a library chair.",
+            strategyHint: {
+              strategy: "Summarizing",
+              text: "Look at the beginning of the second paragraph to find the plan Leo used.",
+              textZh: "策略提示——总结：看看第二段开头利奥采取了什么办法。"
+            }
+          },
+          {
+            stem: "What does the phrase 'his heart sank' mean here?",
+            options: ["He suddenly felt worried and disappointed", "He had just finished running a race", "He was feeling very sleepy"],
+            answer: 0,
+            explanation: "'His heart sank' is an expression showing sudden worry or sadness.",
+            strategyHint: {
+              strategy: "Visualizing",
+              text: "Connect the phrase with the next sentence—how do you feel right when you realize something special is missing?",
+              textZh: "策略提示——视觉化想象：结合下一句想想，当你发现珍贵的东西不见时是什么感受？"
+            }
+          }
+        ]
+      }
+    ],
     standardPassages: [
       {
         difficulty: 1,
@@ -529,6 +624,92 @@ const INITIAL_DAILY_AREAS = [
     strand: "Informational Text",
     typeClass: "type-informational",
     badgeClass: "informational",
+    approachingPassages: [
+      {
+        difficulty: 1,
+        title: "How Camels Survive the Hot Desert",
+        skill: "Approaching Informational • Key Facts & Cause/Effect",
+        text: "Deserts are some of the hottest, driest places on Earth, yet camels travel across miles of sand with ease. Many people think a camel's hump is filled with water, but it actually stores rich fat. When food is scarce on a long journey, the camel's body turns that stored fat into energy.\n\nCamels also have special body features that protect them during blowing sandstorms. Long, thick eyelashes shield their eyes from grit, and they can close their narrow nostrils completely to keep dust out. Wide, flat feet spread their weight across soft sand so they do not sink as they walk.",
+        evidenceWords: ["hump", "fat", "eyelashes", "nostrils", "wide"],
+        questions: [
+          {
+            stem: "What is actually stored inside a camel's hump?",
+            options: ["Fat that gives the camel energy", "Gallons of cold drinking water", "Dry desert grass"],
+            answer: 0,
+            explanation: "The passage corrects a common myth and explains that a camel's hump stores fat for energy.",
+            strategyHint: {
+              strategy: "Monitoring Comprehension",
+              text: "Watch for the contrast word 'but' in the first paragraph to separate the myth from the true fact.",
+              textZh: "策略提示——理解监控：留意第一段中的转折词“but”，区分常见误解和真实事实。"
+            }
+          },
+          {
+            stem: "How do camels keep blowing sand out of their eyes and noses?",
+            options: ["With long eyelashes and nostrils that can close tightly", "By hiding underwater", "By wearing thick fur boots"],
+            answer: 0,
+            explanation: "Thick eyelashes shield their eyes and closable nostrils block dust during sandstorms.",
+            strategyHint: {
+              strategy: "Determining Importance",
+              text: "Scan the second paragraph for the two body parts that protect camels during sandstorms.",
+              textZh: "策略提示——确定重点：在第二段中找出沙尘暴时保护骆驼的两个身体部位。"
+            }
+          },
+          {
+            stem: "Why do camels have wide, flat feet?",
+            options: ["To spread their weight so they do not sink into soft sand", "To help them climb tall trees", "To swim faster across rivers"],
+            answer: 0,
+            explanation: "Wide feet distribute a camel's weight across soft desert sand.",
+            strategyHint: {
+              strategy: "Questioning",
+              text: "Look at the final sentence and trace the cause-and-effect word 'so'.",
+              textZh: "策略提示——提问：看最后一句，顺着表示结果的词“so”找原因。"
+            }
+          }
+        ]
+      },
+      {
+        difficulty: 2,
+        title: "Why Bridges Use Triangle Shapes",
+        skill: "Approaching Informational • Science Explanations & Details",
+        text: "Next time you cross a metal bridge over a river or highway, look closely at the steel beams along the sides. Almost every truss bridge is built from rows of connected triangles rather than plain squares. Engineers choose triangles because a triangle is the strongest geometric shape for carrying heavy weight.\n\nIf you push down on the top corner of a hollow square, its sides can lean and collapse sideways. A triangle, however, spreads the pushing force evenly across all three straight sides so it holds its shape. By linking dozens of steel triangles together, builders create sturdy bridges that safely carry buses, trains, and trucks every day.",
+        evidenceWords: ["truss", "triangles", "engineers", "collapse", "sturdy"],
+        questions: [
+          {
+            stem: "Why do bridge engineers prefer triangles over plain squares?",
+            options: ["Triangles spread weight evenly and hold their shape without collapsing", "Triangles use fewer colors of paint", "Squares cannot be made from metal"],
+            answer: 0,
+            explanation: "A triangle spreads pushing force across all three sides, whereas a hollow square can lean and collapse.",
+            strategyHint: {
+              strategy: "Monitoring Comprehension",
+              text: "Compare what happens when you push on a square versus a triangle in the second paragraph.",
+              textZh: "策略提示——理解监控：对比第二段中按压正方形和三角形时的不同结果。"
+            }
+          },
+          {
+            stem: "What happens if you push down on a hollow square?",
+            options: ["Its sides can lean and collapse sideways", "It turns into a circle", "It grows stronger than steel"],
+            answer: 0,
+            explanation: "The passage notes that pushing on a hollow square causes its sides to lean and collapse.",
+            strategyHint: {
+              strategy: "Visualizing",
+              text: "Picture pushing on a square made of four drinking straws—notice how easily it tilts sideways.",
+              textZh: "策略提示——视觉化想象：想象按压一个由四根吸管拼成的正方形，它会怎样倾斜？"
+            }
+          },
+          {
+            stem: "Which heading best fits the second paragraph?",
+            options: ["How Triangles Stay Strong Under Weight", "Famous Rivers Around the World", "How to Drive a Train"],
+            answer: 0,
+            explanation: "Paragraph 2 explains why triangles resist collapsing under pushing force.",
+            strategyHint: {
+              strategy: "Summarizing",
+              text: "Think of a short title that sums up the main idea of paragraph 2 only.",
+              textZh: "策略提示——总结：想一个能概括第二段核心内容的简短小标题。"
+            }
+          }
+        ]
+      }
+    ],
     standardPassages: [
       {
         difficulty: 1,
@@ -872,6 +1053,92 @@ const INITIAL_DAILY_AREAS = [
     strand: "Vocabulary Use & Functions",
     typeClass: "type-vocabulary",
     badgeClass: "vocabulary",
+    approachingPassages: [
+      {
+        difficulty: 1,
+        title: "The Helpful Weather Forecast",
+        skill: "Approaching Vocabulary • Prefixes, Suffixes & Context Clues",
+        text: "Before our class picnic on Saturday, Ms. Lin checked the morning forecast on her tablet. 'The sky looks sunny now, but dark clouds are moving in fast,' she warned us. Because the weather was unpredictable, she reminded every student to pack a lightweight raincoat inside their backpack.\n\nSure enough, heavy rain started falling right after lunch! Instead of getting soaked, we stayed dry and cheerful under the park shelter. Checking the forecast ahead of time turned out to be a very helpful habit.",
+        evidenceWords: ["forecast", "unpredictable", "raincoat", "soaked", "helpful"],
+        questions: [
+          {
+            stem: "Using context clues, what does 'soaked' mean in this passage?",
+            options: ["Completely wet from rain", "Warm and sunny", "Hungry for lunch"],
+            answer: 0,
+            explanation: "The contrast 'Instead of getting soaked, we stayed dry' shows that 'soaked' means very wet.",
+            strategyHint: {
+              strategy: "Monitoring Comprehension",
+              text: "Look at the contrast phrase 'Instead of getting soaked, we stayed dry' to find the opposite word.",
+              textZh: "策略提示——理解监控：看对比句“Instead of getting soaked, we stayed dry”，找出它的反义词。"
+            }
+          },
+          {
+            stem: "What does the suffix '-ful' mean in the word 'helpful'?",
+            options: ["Full of help", "Without any help", "Help again"],
+            answer: 0,
+            explanation: "The suffix '-ful' means 'full of' (helpful = full of help).",
+            strategyHint: {
+              strategy: "Connecting",
+              text: "Think of other '-ful' words you know, like 'careful' or 'thankful', to remember what the ending means.",
+              textZh: "策略提示——建立联系：想想你认识的其他以“-ful”结尾的词（如 careful、thankful）。"
+            }
+          },
+          {
+            stem: "Which word from the passage is a compound word made of two smaller words?",
+            options: ["raincoat (rain + coat)", "cheerful", "morning"],
+            answer: 0,
+            explanation: "'raincoat' combines two complete words: 'rain' and 'coat'.",
+            strategyHint: {
+              strategy: "Monitoring Comprehension",
+              text: "Split each choice in half and check whether both pieces are real standalone words.",
+              textZh: "策略提示——理解监控：把每个选项拆成两半，检查两边是否都是完整的独立单词。"
+            }
+          }
+        ]
+      },
+      {
+        difficulty: 2,
+        title: "Rebuilding the Sandcastle",
+        skill: "Approaching Vocabulary • Prefix 're-' & Shades of Meaning",
+        text: "At low tide, Noah and his sister built a tall sandcastle decorated with smooth seashells. Suddenly, a giant wave rolled higher up the beach than expected and washed the front wall away. Noah frowned for a moment, but then he grabbed his shovel to rebuild the wall even thicker than before.\n\nInstead of just tapping the wet sand lightly, they packed it firmly with their buckets. By sunset, their rebuilt fortress stood strong against the gentle evening waves.",
+        evidenceWords: ["rebuild", "giant", "firmly", "fortress", "gentle"],
+        questions: [
+          {
+            stem: "How does the prefix 're-' change the root word 'build' in 'rebuild'?",
+            options: ["It means to build again", "It means not to build", "It means a person who builds"],
+            answer: 0,
+            explanation: "The prefix 're-' means 'again', so 'rebuild' means to build again.",
+            strategyHint: {
+              strategy: "Connecting",
+              text: "Remember what Noah did after the wave washed the wall away—connect that action to the prefix 're-'.",
+              textZh: "策略提示——建立联系：想想海浪冲垮城墙后诺亚做了什么，再联系前缀“re-”的意思。"
+            }
+          },
+          {
+            stem: "Which word is a STRONGER word for 'castle' used at the end of the passage?",
+            options: ["fortress", "bucket", "shore"],
+            answer: 0,
+            explanation: "A 'fortress' is a strong, heavily protected castle or wall.",
+            strategyHint: {
+              strategy: "Determining Importance",
+              text: "Check the last sentence for a powerful noun that describes their thicker, stronger sandcastle.",
+              textZh: "策略提示——确定重点：在最后一句中找出用来形容更坚固沙堡的有力名词。"
+            }
+          },
+          {
+            stem: "Which word in the passage is the OPPOSITE of 'giant'?",
+            options: ["tiny (not in text) — here, 'gentle' contrasts with the strong wave", "firmly", "smooth"],
+            answer: 0,
+            explanation: "The passage contrasts the giant wave that knocked the wall down with the gentle evening waves.",
+            strategyHint: {
+              strategy: "Monitoring Comprehension",
+              text: "Compare the two waves described in paragraph 1 and paragraph 2.",
+              textZh: "策略提示——理解监控：对比第一段和第二段中描写的两种海浪。"
+            }
+          }
+        ]
+      }
+    ],
     standardPassages: [
       {
         difficulty: 1,
@@ -1161,6 +1428,92 @@ const INITIAL_DAILY_AREAS = [
     strand: "Informational Text",
     typeClass: "type-mainidea",
     badgeClass: "mainidea",
+    approachingPassages: [
+      {
+        difficulty: 1,
+        title: "Why School Gardens Are Great Classrooms",
+        skill: "Approaching Informational • Main Idea & Supporting Details",
+        text: "A school garden is much more than a pretty patch of green outside the playground. When students plant seeds and care for growing vegetables, they practice real science every week. Measuring how tall bean sprouts grow each morning even turns math class into a hands-on adventure.\n\nGardens also teach teamwork and healthy eating. Classes take turns watering the soil, pulling weeds, and sharing fresh cherry tomatoes at lunch. Every primary school should try starting a small garden box.",
+        evidenceWords: ["garden", "science", "measuring", "teamwork", "healthy"],
+        questions: [
+          {
+            stem: "What is the main idea of this passage?",
+            options: ["School gardens help students learn science, math, teamwork, and healthy habits", "Cherry tomatoes are red and round", "Playgrounds need bigger swings"],
+            answer: 0,
+            explanation: "Both paragraphs explain the many learning and health benefits of a school garden.",
+            strategyHint: {
+              strategy: "Summarizing",
+              text: "Pick the big umbrella sentence that covers both paragraphs instead of just one small detail.",
+              textZh: "策略提示——总结：选一个能概括两段内容的大主旨，而不是只讲一个小细节。"
+            }
+          },
+          {
+            stem: "What is the author's main purpose for writing this passage?",
+            options: ["To persuade schools to start a garden", "To tell a funny fictional story about a rabbit", "To give step-by-step directions for baking bread"],
+            answer: 0,
+            explanation: "Listing benefits and ending with 'Every primary school should try...' shows persuasive purpose.",
+            strategyHint: {
+              strategy: "Determining Importance",
+              text: "Look at the opinion word 'should' in the last sentence to spot what the author wants readers to do.",
+              textZh: "策略提示——确定重点：留意最后一句中的观点词“should”，判断作者想说服读者做什么。"
+            }
+          },
+          {
+            stem: "Which detail shows how a garden connects to math class?",
+            options: ["Measuring how tall bean sprouts grow each morning", "Pulling weeds after lunch", "Painting signs for the playground"],
+            answer: 0,
+            explanation: "Paragraph 1 says measuring bean sprouts turns math into a hands-on adventure.",
+            strategyHint: {
+              strategy: "Questioning",
+              text: "Scan paragraph 1 for the word 'math' and read the action described right next to it.",
+              textZh: "策略提示——提问：在第一段找到“math”这个词，读一读紧挨着它的活动。"
+            }
+          }
+        ]
+      },
+      {
+        difficulty: 2,
+        title: "How Guide Dogs Help People Travel Safely",
+        skill: "Approaching Informational • Main Idea & Key Details",
+        text: "Guide dogs are specially trained helpers that assist people who are blind or have low vision. From the time they are young puppies, these smart dogs learn to stay calm in noisy streets, busy train stations, and crowded sidewalks. They wear a sturdy harness with a handle so their partner can feel every turn and stop.\n\nWhen approaching a street corner, a guide dog stops neatly at the curb and waits for a safe signal to cross. The dog also watches for low tree branches, puddles, or bicycles blocking the path and steers around them. Thanks to this careful teamwork, guide dogs help their partners travel with confidence.",
+        evidenceWords: ["trained", "harness", "curb", "steers", "confidence"],
+        questions: [
+          {
+            stem: "What is this passage mostly about?",
+            options: ["How trained guide dogs help their partners navigate streets safely", "How to adopt a playful puppy", "Why train stations are noisy"],
+            answer: 0,
+            explanation: "Every sentence explains the training and teamwork guide dogs use to keep partners safe.",
+            strategyHint: {
+              strategy: "Summarizing",
+              text: "Combine the title with the key actions in both paragraphs to state the main idea.",
+              textZh: "策略提示——总结：把标题和两段中的关键行动结合起来，概括中心思想。"
+            }
+          },
+          {
+            stem: "What does a guide dog do when it reaches a street corner?",
+            options: ["It stops at the curb and waits for a safe signal to cross", "It barks loudly at every car", "It runs quickly across the street"],
+            answer: 0,
+            explanation: "Paragraph 2 explains that the dog stops neatly at the curb and waits.",
+            strategyHint: {
+              strategy: "Questioning",
+              text: "Ask 'What happens at a street corner?' and check the opening sentence of paragraph 2.",
+              textZh: "策略提示——提问：问问自己“到了街角导盲犬会怎么做？”，查看第二段第一句。"
+            }
+          },
+          {
+            stem: "Why is the sturdy harness helpful to the dog's partner?",
+            options: ["It lets the partner feel when the dog turns or stops", "It carries heavy groceries", "It keeps the dog warm in snow"],
+            answer: 0,
+            explanation: "Paragraph 1 says the harness handle lets the partner feel every turn and stop.",
+            strategyHint: {
+              strategy: "Determining Importance",
+              text: "Look for the word 'harness' in paragraph 1 and read the reason right after 'so'.",
+              textZh: "策略提示——确定重点：在第一段找到“harness”，读一读“so”后面的原因。"
+            }
+          }
+        ]
+      }
+    ],
     standardPassages: [
       {
         difficulty: 1,
