@@ -1,12 +1,7 @@
 /* =====================================================================
-   ReadQuest Studio — Core Application Logic (app.js)
-   Requires data.js to be loaded first.
-   ===================================================================== */
-
-/* =====================================================================
    4. APP STATE & PERSISTENCE (+ GOOGLE SHEETS CLOUD SYNC)
    ===================================================================== */
-const STORAGE_KEY = "readquest_studio_v8_state";
+const STORAGE_KEY = "readquest_studio_v10_state";
 
 // Paste your deployed Google Apps Script Web App URL between the quotes below:
 const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbxcQx4mEMHwW1DTDBZ23-x5wKEKbMUzk8M4pw0V5MxKtfKggRo9son5l0PnCjE18Mtz/exec";
@@ -191,21 +186,21 @@ async function pullCloudData(studentId) {
 
 const INITIAL_WALL_LOGS = [
   {
-    studentName: "Maya Chow (4W)",
+    studentName: "Level 3 — On-Level G4 (DEMO)",
     bookTitle: "Wonder",
     section: "Beginning • Chapters 1–3 (pp. 3–14)",
     hook: "Auggie has been homeschooled his whole life, and now he has to tour Beecher Prep before starting 5th grade. How will the other kids react when they meet him for the first time?",
     mins: 20
   },
   {
-    studentName: "Harvey Chan (4S)",
+    studentName: "Level 4 — Stretch Scholar (DEMO)",
     bookTitle: "The Wild Robot",
     section: "Middle • Chapters 34–38 (pp. 102–118)",
     hook: "Roz has learned to speak the animals' language and is raising Brightbill the gosling as winter approaches. Can a robot and a young goose survive a freezing island storm together?",
     mins: 25
   },
   {
-    studentName: "Sophia Poon (4W)",
+    studentName: "Level 2 — Approaching G4 (DEMO)",
     bookTitle: "Charlotte's Web",
     section: "End • Final Chapters 20–22 (pp. 163–184)",
     hook: "At the County Fair, Charlotte weaves one final word above Wilbur's pen—no spoilers! How will Wilbur repay Charlotte's friendship when he returns to the barn?",
@@ -216,7 +211,7 @@ const INITIAL_WALL_LOGS = [
 function loadInitialState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved && Array.isArray(saved.roster) && saved.roster.length >= 40 && Array.isArray(saved.dailyAreas)) {
+    if (saved && Array.isArray(saved.roster) && saved.roster.length >= 1 && Array.isArray(saved.dailyAreas)) {
       // Sync expanded passage texts & stretchPassages from INITIAL_DAILY_AREAS without losing progress
       saved.dailyAreas.forEach((area) => {
         const defArea = INITIAL_DAILY_AREAS.find((a) => a.areaId === area.areaId);
@@ -237,7 +232,7 @@ function loadInitialState() {
   } catch (e) {}
   return {
     role: null,
-    currentStudentId: "4W01",
+    currentStudentId: "DEMO01",
     band: "core-g4",
     dyslexiaMode: false,
     ealMode: false,
