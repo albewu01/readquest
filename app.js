@@ -4,9 +4,190 @@
    ===================================================================== */
 
 /* =====================================================================
-   4. APP STATE & PERSISTENCE
+   4. APP STATE & PERSISTENCE (+ GOOGLE SHEETS CLOUD SYNC)
    ===================================================================== */
 const STORAGE_KEY = "readquest_studio_v8_state";
+
+// Paste your deployed Google Apps Script Web App URL between the quotes below:
+const CLOUD_SYNC_URL = "";
+
+let cloudSyncStatus = CLOUD_SYNC_URL ? "Cloud Sync Ready" : "Local Mode (Add Sheet URL)";
+let cloudSyncTimer = null;
+
+function isCloudSyncEnabled() {
+  return typeof CLOUD_SYNC_URL === "string" && CLOUD_SYNC_URL.trim().startsWith("https://");
+}
+
+function setCloudSyncStatus(msg) {
+  cloudSyncStatus = msg;
+  const el = document.getElementById("cloud-sync-status-pill");
+  if (el) el.textContent = msg;
+}
+
+function buildStudentSyncPayload(stu) {
+  if (!stu) return null;
+  ensureStudentSafeguardFields(stu);
+  return {
+    id: stu.id,
+    name: stu.name,
+    displayName: formatFirstLastName(stu.name),
+    classId: stu.classId,
+    band: stu.band,
+    ealMode: !!stu.ealMode,
+    dyslexiaMode: !!stu.dyslexiaMode,
+    l1: stu.l1 || "zh",
+    completedActivities: stu.completedActivities || [],
+    seenPassageTitles: stu.seenPassageTitles || [],
+    activityBestScores: stu.activityBestScores || {},
+    passedDailyPassage: !!stu.passedDailyPassage,
+    qualityHookSubmitted: !!stu.qualityHookSubmitted,
+    arcadeUnlocked: !!stu.arcadeUnlocked,
+    arcadeSeen: stu.arcadeSeen || { wordle: [], wordsearch: [], hive: [], morpheme: [], connections: [], cloze: [] },
+    questionsAnswered: stu.questionsAnswered || 0,
+    questionsCorrect: stu.questionsCorrect || 0,
+    hintsUsed: stu.hintsUsed || 0,
+    hintsByStrategy: stu.hintsByStrategy || {},
+    hintedQuestionIds: stu.hintedQuestionIds || [],
+    hintlessStreak: stu.hintlessStreak || 0,
+    readingMinutes: stu.readingMinutes || 15,
+    streak: stu.streak || 4,
+    updatedAt: Date.now()
+  };
+}
+
+async function syncStudentToCloud(stu) {
+  if (!isCloudSyncEnabled() || !stu) return;
+  try {
+    setCloudSyncStatus("☁️ Saving...");
+    const payload = { action: "saveStudent", student: buildStudentSyncPayload(stu) };
+    // Use text/plain to avoid CORS preflight with Google Apps Script
+    await fetch(CLOUD_SYNC_URL.trim(), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    setCloudSyncStatus(`☁️ Synced ${timeStr}`);
+  } catch (e) {
+    setCloudSyncStatus("⚠️ Offline (Saved Locally)");
+  }
+}
+
+function queueStudentCloudSync(stu) {
+  if (!isCloudSyncEnabled() || !stu) return;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(() => syncStudentToCloud(stu), 600);
+}
+
+async function syncWallPostToCloud(post) {
+  if (!isCloudSyncEnabled() || !post) return;
+  try {
+    await fetch(CLOUD_SYNC_URL.trim(), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "addWallPost", post })
+    });
+  } catch (e) {}
+}
+
+function applyCloudStudentProgress(remoteStu) {
+  if (!remoteStu || !remoteStu.id) return;
+  const localStu = state.roster.find((s) => s.id === remoteStu.id);
+  if (!localStu) return;
+  ensureStudentSafeguardFields(localStu);
+
+  // Merge arrays & counters safely so progress from any iPad is preserved
+  localStu.band = remoteStu.band || localStu.band;
+  if (typeof remoteStu.ealMode === "boolean") localStu.ealMode = remoteStu.ealMode;
+  if (typeof remoteStu.dyslexiaMode === "boolean") localStu.dyslexiaMode = remoteStu.dyslexiaMode;
+  if (remoteStu.l1) localStu.l1 = remoteStu.l1;
+
+  localStu.completedActivities = [...new Set([...(localStu.completedActivities || []), ...(remoteStu.completedActivities || [])])];
+  localStu.seenPassageTitles = [...new Set([...(localStu.seenPassageTitles || []), ...(remoteStu.seenPassageTitles || [])])];
+  localStu.hintedQuestionIds = [...new Set([...(localStu.hintedQuestionIds || []), ...(remoteStu.hintedQuestionIds || [])])];
+
+  if (remoteStu.activityBestScores && typeof remoteStu.activityBestScores === "object") {
+    Object.entries(remoteStu.activityBestScores).forEach(([k, v]) => {
+      localStu.activityBestScores[k] = Math.max(localStu.activityBestScores[k] || 0, Number(v) || 0);
+    });
+  }
+
+  if (remoteStu.arcadeSeen && typeof remoteStu.arcadeSeen === "object") {
+    Object.keys(localStu.arcadeSeen).forEach((k) => {
+      const rArr = Array.isArray(remoteStu.arcadeSeen[k]) ? remoteStu.arcadeSeen[k] : [];
+      localStu.arcadeSeen[k] = [...new Set([...(localStu.arcadeSeen[k] || []), ...rArr])];
+    });
+  }
+
+  if (remoteStu.hintsByStrategy && typeof remoteStu.hintsByStrategy === "object") {
+    localStu.hintsByStrategy = localStu.hintsByStrategy || {};
+    Object.entries(remoteStu.hintsByStrategy).forEach(([k, v]) => {
+      localStu.hintsByStrategy[k] = Math.max(localStu.hintsByStrategy[k] || 0, Number(v) || 0);
+    });
+  }
+
+  if ((remoteStu.questionsAnswered || 0) >= (localStu.questionsAnswered || 0)) {
+    localStu.questionsAnswered = remoteStu.questionsAnswered || 0;
+    localStu.questionsCorrect = remoteStu.questionsCorrect || 0;
+    localStu.hintlessStreak = remoteStu.hintlessStreak || 0;
+  }
+  localStu.hintsUsed = Math.max(localStu.hintsUsed || 0, remoteStu.hintsUsed || 0);
+  localStu.readingMinutes = Math.max(localStu.readingMinutes || 15, remoteStu.readingMinutes || 15);
+  localStu.passedDailyPassage = !!(localStu.passedDailyPassage || remoteStu.passedDailyPassage);
+  localStu.qualityHookSubmitted = !!(localStu.qualityHookSubmitted || remoteStu.qualityHookSubmitted);
+  updateStudentArcadeUnlock(localStu);
+}
+
+async function pullCloudData(studentId) {
+  if (!isCloudSyncEnabled()) return;
+  try {
+    setCloudSyncStatus("☁️ Syncing...");
+    const query = studentId
+      ? `?action=pull&id=${encodeURIComponent(studentId)}`
+      : "?action=pullAll";
+    const res = await fetch(`${CLOUD_SYNC_URL.trim()}${query}`);
+    if (!res.ok) throw new Error("Sync failed");
+    const data = await res.json();
+    if (!data || !data.ok) throw new Error("Bad response");
+
+    if (data.students && typeof data.students === "object") {
+      Object.values(data.students).forEach((remoteStu) => applyCloudStudentProgress(remoteStu));
+    }
+
+    if (Array.isArray(data.wallLogs) && data.wallLogs.length > 0) {
+      const existingKeys = new Set(state.wallLogs.map((w) => `${w.studentName}::${w.bookTitle}::${w.hook}`));
+      const merged = [...state.wallLogs];
+      data.wallLogs.forEach((w) => {
+        const key = `${w.studentName}::${w.bookTitle}::${w.hook}`;
+        if (!existingKeys.has(key)) {
+          existingKeys.add(key);
+          merged.unshift(w);
+        }
+      });
+      state.wallLogs = merged;
+    }
+
+    // Keep current student's active band in sync if promoted/adjusted on another device
+    if (state.role === "student") {
+      const cur = getCurrentStudent();
+      if (cur) state.band = cur.band;
+    }
+
+    saveState();
+    const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    setCloudSyncStatus(`☁️ Synced ${timeStr}`);
+
+    if (state.role === "teacher" && state.activeTab === "teacher") renderTeacherDashboard();
+    else if (state.role === "student") {
+      renderHeader();
+      updateArcadeGateUI();
+      if (state.activeTab === "hub") renderHub();
+      if (state.activeTab === "log") renderLogs();
+    }
+  } catch (e) {
+    setCloudSyncStatus("⚠️ Offline (Local Cache)");
+  }
+}
 
 const INITIAL_WALL_LOGS = [
   {
@@ -127,6 +308,55 @@ function ensureStudentSafeguardFields(stu) {
   }
 }
 
+function updateStudentArcadeUnlock(stu) {
+  if (!stu) return false;
+  ensureStudentSafeguardFields(stu);
+  stu.arcadeUnlocked = !!(stu.passedDailyPassage && stu.qualityHookSubmitted);
+  return stu.arcadeUnlocked;
+}
+
+function isArcadeUnlockedForCurrentUser() {
+  if (state.role === "teacher") return true;
+  const stu = getCurrentStudent();
+  if (!stu) return false;
+  ensureStudentSafeguardFields(stu);
+  return !!stu.arcadeUnlocked;
+}
+
+function updateArcadeGateUI() {
+  const fab = document.getElementById("fab-word-games");
+  const hubBtn = document.getElementById("btn-hub-arcade");
+  const unlocked = isArcadeUnlockedForCurrentUser();
+
+  if (fab) {
+    fab.classList.toggle("locked", !unlocked);
+    fab.textContent = unlocked ? "🎮 Word Games" : "🔒 Word Games";
+  }
+  if (hubBtn) {
+    hubBtn.textContent = unlocked ? "🎮 Open Word Games Arcade" : "🔒 Word Games Arcade";
+    hubBtn.classList.toggle("btn-primary", unlocked);
+    hubBtn.classList.toggle("btn-secondary", !unlocked);
+  }
+
+  const checklistBody = document.getElementById("arcade-checklist-body");
+  if (checklistBody) {
+    const stu = getCurrentStudent();
+    ensureStudentSafeguardFields(stu);
+    const step1Done = !!(stu && stu.passedDailyPassage);
+    const step2Done = !!(stu && stu.qualityHookSubmitted);
+    checklistBody.innerHTML = `
+      <div class="arcade-check-item">
+        <span>${step1Done ? "✅" : "⬜"}</span>
+        <span>Finish a daily passage with <strong>at least 2 out of 3</strong> questions accurate (re-read &amp; retry if needed).</span>
+      </div>
+      <div class="arcade-check-item">
+        <span>${step2Done ? "✅" : "⬜"}</span>
+        <span>Post a quality, no-spoiler <strong>Summary or Book Hook</strong> (at least 1 full sentence) in the Reading Log.</span>
+      </div>
+    `;
+  }
+}
+
 function handleArcadeTrigger() {
   if (isArcadeUnlockedForCurrentUser()) {
     closeArcadePopover();
@@ -209,6 +439,26 @@ function signInAsStudent(studentId) {
   saveState();
   renderAll();
   scrollToTopNow();
+  pullCloudData(stu.id);
+}
+
+function signInAsTeacher(passcode) {
+  const msgEl = document.getElementById("gateway-teacher-msg");
+  const clean = (passcode || "").trim().toUpperCase();
+  if (clean && clean !== "4W-TEACH" && clean !== "4WTEACH" && clean !== "TEACHER") {
+    if (msgEl) msgEl.textContent = "Incorrect passcode. Use 4W-TEACH or Quick Demo Sign-In.";
+    return;
+  }
+  if (msgEl) msgEl.textContent = "";
+  state.role = "teacher";
+  state.activeTab = "teacher";
+  state.gamesPageOpen = false;
+  state.navHistory = [];
+  closeArcadePopover();
+  saveState();
+  renderAll();
+  scrollToTopNow();
+  pullCloudData(null);
 }
 
 function signInAsTeacher(passcode) {
@@ -848,6 +1098,7 @@ function revealStrategyHint() {
   }
 
   saveState();
+  queueStudentCloudSync(stu);
   renderHeader();
   renderActiveQuestion();
 }
@@ -991,6 +1242,7 @@ function submitOptionAnswer(idx) {
     }
   }
   saveState();
+  queueStudentCloudSync(stu);
   renderHeader();
   renderActiveQuestion();
 }
@@ -1073,6 +1325,7 @@ function changeQuestion(delta) {
     state.passageGateNotice = "";
     state.streakBannerMsg = "";
     saveState();
+    syncStudentToCloud(stu);
     renderHeader();
     updateArcadeGateUI();
     switchTab("hub");
@@ -1188,13 +1441,16 @@ function submitBookHook() {
   const stu = getCurrentStudent();
   const authorLabel = stu ? `${formatFirstLastName(stu.name)} (${stu.classId})` : "4W Teacher";
 
-  state.wallLogs.unshift({
+  const newPost = {
+    postId: `post_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
     studentName: authorLabel,
     bookTitle: title,
     section,
     hook,
     mins
-  });
+  };
+  state.wallLogs.unshift(newPost);
 
   let justUnlockedArcade = false;
   if (stu) {
@@ -1218,6 +1474,8 @@ function submitBookHook() {
     : "✅ Posted to the Class Reading Wall! Step 5 completed.";
 
   saveState();
+  syncWallPostToCloud(newPost);
+  syncStudentToCloud(stu);
   renderHeader();
   renderHub();
   renderLogs();
@@ -1361,6 +1619,7 @@ function adjustStudentBand(studentId, delta) {
   stu.band = bands[nextIdx];
   stu.ealMode = stu.band === "eal-foundation" ? true : stu.ealMode;
   saveState();
+  syncStudentToCloud(stu);
   renderTeacherDashboard();
 }
 
@@ -1376,66 +1635,25 @@ function renderTeacherDashboard() {
     testReadyBtn.textContent = state.testReadyMode
       ? "📝 Test-Ready Mode (No Emoji Clues): ON"
       : "📝 Test-Ready Mode (No Emoji Clues): OFF";
-  }
 
-  const avgRit = rows.length ? Math.round(rows.reduce((sum, s) => sum + s.rit, 0) / rows.length) : 0;
-  const foundationCount = rows.filter((s) => s.band === "eal-foundation").length;
-  const totalPassages = state.dailyAreas.reduce(
-    (sum, a) =>
-      sum +
-      a.standardPassages.length +
-      (a.foundationPassages ? a.foundationPassages.length : 0) +
-      (a.stretchPassages ? a.stretchPassages.length : 0),
-    0
-  );
+    // Inject Cloud Sync button & status pill into the Teacher toolbar (no index.html edit needed)
+    if (!document.getElementById("btn-cloud-sync") && testReadyBtn.parentElement) {
+      const syncBtn = document.createElement("button");
+      syncBtn.id = "btn-cloud-sync";
+      syncBtn.className = "btn btn-primary btn-sm";
+      syncBtn.textContent = "☁️ Sync Cloud Now";
+      syncBtn.onclick = () => pullCloudData(null);
 
-  if (kpiGrid) {
-    kpiGrid.innerHTML = `
-      <div style="background:var(--surface-soft); padding:12px 14px; border-radius:14px; border:1px solid var(--border);">
-        <div style="font-size:0.8rem; color:var(--muted); font-weight:700;">Filtered Students</div>
-        <div style="font-size:1.35rem; font-weight:800;">${rows.length} Students</div>
-      </div>
-      <div style="background:var(--surface-soft); padding:12px 14px; border-radius:14px; border:1px solid var(--border);">
-        <div style="font-size:0.8rem; color:var(--muted); font-weight:700;">Mean MAP RIT</div>
-        <div style="font-size:1.35rem; font-weight:800;">${avgRit} RIT</div>
-      </div>
-      <div style="background:var(--surface-soft); padding:12px 14px; border-radius:14px; border:1px solid var(--border);">
-        <div style="font-size:0.8rem; color:var(--muted); font-weight:700;">Foundation / EAL Support</div>
-        <div style="font-size:1.35rem; font-weight:800;">${foundationCount} Students</div>
-      </div>
-    `;
-  }
+      const statusPill = document.createElement("span");
+      statusPill.id = "cloud-sync-status-pill";
+      statusPill.className = "pill blue";
+      statusPill.textContent = cloudSyncStatus;
 
-  const poolPill = document.getElementById("pool-count-pill");
-  if (poolPill) {
-    poolPill.textContent = `Pool: ${totalPassages} Passages (3 Tiers)`;
-    poolPill.className = "pill blue";
-  }
-
-  const autoGenPill = document.getElementById("auto-gen-count-pill");
-  if (autoGenPill) {
-    autoGenPill.textContent = `Auto-Generated: ${state.autoGeneratedCount || 0}`;
-  }
-
-  const stratSummaryEl = document.getElementById("teacher-strategy-summary");
-  if (stratSummaryEl) {
-    const totals = {};
-    rows.forEach((s) => {
-      if (s.hintsByStrategy) {
-        Object.entries(s.hintsByStrategy).forEach(([k, v]) => {
-          if (v > 0) totals[k] = (totals[k] || 0) + v;
-        });
-      }
-    });
-    const ranked = Object.entries(totals).sort((a, b) => b[1] - a[1]);
-    if (ranked.length) {
-      const topList = ranked
-        .slice(0, 4)
-        .map(([name, cnt]) => `<strong>${name}</strong> (${cnt})`)
-        .join(" • ");
-      stratSummaryEl.innerHTML = `💡 <strong>Small-Group 95% Strategy Demand (${rows.length} students):</strong> ${topList}`;
+      testReadyBtn.parentElement.prepend(statusPill);
+      testReadyBtn.parentElement.prepend(syncBtn);
     } else {
-      stratSummaryEl.innerHTML = `💡 <strong>Small-Group 95% Strategy Demand:</strong> No strategy hints tapped yet for the current filter.`;
+      const statusPill = document.getElementById("cloud-sync-status-pill");
+      if (statusPill) statusPill.textContent = cloudSyncStatus;
     }
   }
 
@@ -2188,6 +2406,7 @@ function markArcadeItemSeen(gameKey, itemId) {
   if (!stu.arcadeSeen[gameKey].includes(itemId)) {
     stu.arcadeSeen[gameKey].push(itemId);
     saveState();
+    queueStudentCloudSync(stu);
   }
 }
 
