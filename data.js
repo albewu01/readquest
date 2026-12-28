@@ -2436,6 +2436,19 @@ const AFFIX_MEANINGS = {
   "-wards": "in the direction of",
   "-ry": "practice, place, or state of",
   "-ery": "practice, place, or state of",
+  "-ure": "action, process, or result of",
+  "-ture": "action, process, or result of",
+  "-age": "collection, state, or result of",
+  "-ary": "relating to or a place for",
+  "-ory": "relating to or a place for",
+  "-ee": "a person who receives an action",
+  "-eer": "a person who works with",
+  "-ion": "the act, process, or result of",
+  "-ious": "full of or having",
+  "-eous": "full of or having",
+  "-ical": "relating to",
+  "-some": "causing or full of",
+  "-tude": "state or condition of",
   "-logy": "the study of",
   "-ology": "the study of",
   "-meter": "instrument that measures",
@@ -2452,6 +2465,112 @@ function getAffixMeaning(part, kind, templateGloss) {
 }
 
 const COMMON_ROOT_WORDS = {
+  // Essential Grade 4–6 Latin & Greek bound roots (not standalone English words)
+  mis: "to send (Latin mittere)",
+  miss: "to send (Latin mittere)",
+  mit: "to send (Latin mittere)",
+  ven: "to come",
+  vent: "to come",
+  advent: "coming or arrival",
+  duc: "to lead or guide",
+  duct: "to lead or guide",
+  fer: "to carry or bear",
+  flect: "to bend",
+  flex: "to bend",
+  fract: "to break",
+  frag: "to break",
+  ject: "to throw or toss",
+  junct: "to join",
+  lect: "to read, choose, or gather",
+  leg: "to read or law",
+  loc: "place",
+  log: "word, speech, or study",
+  luc: "light",
+  lum: "light",
+  man: "hand",
+  mem: "to remember",
+  migr: "to move from place to place",
+  mob: "to move",
+  mot: "to move",
+  nat: "born or nature",
+  ped: "foot",
+  pel: "to push or drive",
+  puls: "to push or drive",
+  pend: "to hang or weigh",
+  pens: "to hang or weigh",
+  pon: "to place or put",
+  pos: "to place or put",
+  press: "to push or squeeze",
+  sect: "to cut",
+  sens: "to feel or sense",
+  sent: "to feel",
+  seq: "to follow",
+  serv: "to keep, save, or serve",
+  sign: "a mark or symbol",
+  simil: "like or similar",
+  solv: "to loosen or figure out",
+  spec: "to look or see",
+  spir: "to breathe",
+  stat: "to stand or stay",
+  sist: "to stand",
+  tact: "to touch",
+  tang: "to touch",
+  tain: "to hold",
+  ten: "to hold",
+  tend: "to stretch or reach",
+  terr: "land or earth",
+  vac: "empty",
+  val: "strength or worth",
+  vers: "to turn",
+  vert: "to turn",
+  vid: "to see",
+  viv: "to live",
+  vit: "life",
+  voc: "voice or to call",
+  vok: "voice or to call",
+  volv: "to roll or turn",
+  lapse: "to slip, slide, or fall",
+  // Everyday roots & compound-word halves
+  coat: "an outer jacket worn for warmth or rain",
+  boat: "a vessel that travels on water",
+  house: "a building where people live",
+  ship: "a large boat that sails the sea",
+  bird: "a feathered animal with wings",
+  fish: "an animal that lives and swims in water",
+  fire: "hot, bright flames",
+  tree: "a tall woody plant with branches and leaves",
+  flower: "the colorful blossom of a plant",
+  star: "a bright point of light in the night sky",
+  moon: "Earth's natural rocky satellite in the night sky",
+  time: "the passing of seconds, minutes, and hours",
+  day: "the bright hours from sunrise to sunset",
+  night: "the dark hours after sunset",
+  land: "solid ground not covered by water",
+  sea: "a large body of salty ocean water",
+  air: "the invisible gas we breathe",
+  hand: "the part at the end of your arm with fingers",
+  head: "the top part of the body",
+  heart: "the organ that pumps blood",
+  eye: "the body part used for seeing",
+  ear: "the body part used for hearing",
+  tooth: "a hard white structure in the mouth for chewing",
+  cup: "a small container for drinking",
+  cake: "a sweet baked food",
+  pan: "a flat metal dish for cooking",
+  door: "a hinged panel that opens an entrance",
+  way: "a path, road, or method",
+  road: "a paved way for vehicles and travelers",
+  path: "a narrow trail for walking",
+  board: "a flat piece of wood or panel",
+  paper: "thin flat sheets for writing or drawing",
+  bed: "a piece of furniture for sleeping",
+  bath: "washing your body in water",
+  brush: "a tool with bristles for cleaning or painting",
+  bag: "a flexible container for carrying things",
+  key: "a small metal tool that opens a lock",
+  lock: "a device that keeps a door or box closed",
+  wood: "hard material from tree trunks",
+  stone: "a small piece of hard rock",
   angle: "a corner where two straight lines meet",
   cycle: "a wheel or repeating circle",
   pod: "foot or support leg",
@@ -2737,7 +2856,11 @@ function analyzeWordMorphemes(rawWord) {
   if (foundSuffix) {
     if (CHILDRENS_DICTIONARY[working + "e"] || COMMON_ROOT_WORDS[working + "e"]) {
       displayRoot = working + "e";
-    } else if (working.length >= 3 && working[working.length - 1] === working[working.length - 2]) {
+    } else if (
+      working.length >= 3 &&
+      working[working.length - 1] === working[working.length - 2] &&
+      !["s", "l", "f", "z"].includes(working[working.length - 1])
+    ) {
       displayRoot = working.slice(0, -1);
     }
   }
@@ -3169,6 +3292,25 @@ async function lookupDictionaryWord(rawWord) {
           : `A form of the base word "${updated.roots[0].part}" (check the word parts below for clues).`;
       }
       renderDictionaryCard(updated);
+
+      // Auto-fetch concise definitions for any real root words still showing the generic placeholder
+      const rootsNeedingDefs = (updated.roots || []).filter(
+        (r) => r.meaning === "core base/root word" && r.part && r.part.length >= 3 && r.part !== updated.word
+      );
+      if (rootsNeedingDefs.length > 0) {
+        await Promise.all(rootsNeedingDefs.map((r) => fetchLiveDictionaryDefinition(r.part, "")));
+        let enriched = false;
+        updated.roots.forEach((r) => {
+          if (r.meaning === "core base/root word") {
+            const rootHit = getBaseEntryFromDictionary(r.part);
+            if (rootHit && rootHit.entry && rootHit.entry.def) {
+              r.meaning = rootHit.entry.def;
+              enriched = true;
+            }
+          }
+        });
+        if (enriched) renderDictionaryCard(updated);
+      }
     }
   }
 }
