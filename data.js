@@ -2040,7 +2040,10 @@ const CHILDRENS_DICTIONARY = {
   truss: { pos: "noun", def: "A strong frame made of linked triangles used to support a bridge or roof." },
   bridge: { pos: "noun", def: "A structure built over water, a valley, or a road so people and vehicles can cross safely." },
   collapse: { pos: "verb", def: "To fall down or cave in suddenly because of too much weight or pressure.", prefix: { part: "col-", meaning: "together or completely" }, roots: [{ part: "lapse", meaning: "to slip, slide, or fall" }], suffix: null },
-  almost: { pos: "adverb", def: "Very nearly; very close to happening or being true, but not completely." },
+  connect: { pos: "verb", def: "To join, link, or bring two or more things together." },
+  link: { pos: "verb / noun", def: "To join or connect things together, or one ring in a chain." },
+  together: { pos: "adverb", def: "With each other; in the same place or joined as one.", prefix: null, roots: [{ part: "together", meaning: "base word (with each other)" }], suffix: null },
+  almost: { pos: "adverb", def: "Very nearly; very close to happening or being true, but not completely.", prefix: null, roots: [{ part: "almost", meaning: "base word (very nearly)" }], suffix: null },
   nearly: { pos: "adverb", def: "Almost; very close to a number, place, or amount." },
   actually: { pos: "adverb", def: "In fact; really or truly." },
   completely: { pos: "adverb", def: "Totally; all the way, with nothing left out.", prefix: null, roots: [{ part: "complete", meaning: "whole or finished" }], suffix: { part: "-ly", meaning: "in a certain way" } },
@@ -2631,8 +2634,13 @@ function analyzeWordMorphemes(rawWord) {
       dictMatch.entry.roots !== undefined ||
       dictMatch.entry.suffix !== undefined);
 
-  // If Wiktionary already gave us a verified linguistic breakdown, use it directly
-  if (liveMorph && liveMorph.resolved && (liveMorph.prefix || liveMorph.suffix || (liveMorph.roots && liveMorph.roots.length > 1))) {
+  // If Wiktionary gave us a verified linguistic breakdown (and we don't have a curated override), use it
+  if (
+    !hasExplicitDictParts &&
+    liveMorph &&
+    liveMorph.resolved &&
+    (liveMorph.prefix || liveMorph.suffix || (liveMorph.roots && liveMorph.roots.length > 1))
+  ) {
     const roots =
       liveMorph.roots && liveMorph.roots.length > 0
         ? liveMorph.roots
@@ -2651,7 +2659,7 @@ function analyzeWordMorphemes(rawWord) {
     };
   }
 
-  // Fast offline fallback while Wiktionary loads (or when Wiktionary has no English affix template)
+  // Fast offline & inflectional fallback while Wiktionary loads (or when Wiktionary has no English affix template)
   const prefixes = [
     { p: "photo", m: "light" },
     { p: "hydro", m: "water" },
@@ -2677,30 +2685,30 @@ function analyzeWordMorphemes(rawWord) {
     { p: "re", m: "again or back" }
   ];
   const suffixes = [
-    { s: "meter", m: "instrument that measures" },
-    { s: "scope", m: "instrument for seeing" },
-    { s: "logy", m: "the study of" },
-    { s: "ation", m: "the act or process of" },
-    { s: "tion", m: "the act or process of" },
-    { s: "sion", m: "the act or process of" },
-    { s: "ment", m: "result or action of" },
-    { s: "ness", m: "state of being" },
-    { s: "less", m: "without" },
-    { s: "able", m: "able to be" },
-    { s: "ible", m: "able to be" },
-    { s: "ing", m: "action happening now" },
-    { s: "ful", m: "full of" },
-    { s: "ist", m: "a person who specializes in" },
-    { s: "est", m: "the most" },
-    { s: "ous", m: "full of or having" },
-    { s: "ive", m: "having the quality of" },
-    { s: "ic", m: "relating to" },
-    { s: "al", m: "relating to" },
-    { s: "ed", m: "action in the past" },
-    { s: "ly", m: "in a certain way" },
-    { s: "er", m: "more / a person who" },
-    { s: "ry", m: "practice or state of" },
-    { s: "s", m: "more than one (plural)" }
+    { s: "meter", m: "instrument that measures", minStem: 4 },
+    { s: "scope", m: "instrument for seeing", minStem: 4 },
+    { s: "logy", m: "the study of", minStem: 3 },
+    { s: "ation", m: "the act or process of", minStem: 3 },
+    { s: "tion", m: "the act or process of", minStem: 3 },
+    { s: "sion", m: "the act or process of", minStem: 3 },
+    { s: "ment", m: "result or action of", minStem: 4 },
+    { s: "ness", m: "state of being", minStem: 3 },
+    { s: "less", m: "without", minStem: 3 },
+    { s: "able", m: "able to be", minStem: 3 },
+    { s: "ible", m: "able to be", minStem: 3 },
+    { s: "ing", m: "action happening now", minStem: 3, exclude: ["king", "ring", "sing", "wing", "bring", "sting", "swing", "thing", "string", "spring", "cling", "fling", "sling", "wring"] },
+    { s: "ful", m: "full of", minStem: 3 },
+    { s: "ist", m: "a person who specializes in", minStem: 4 },
+    { s: "est", m: "the most", minStem: 3, exclude: ["best", "rest", "test", "west", "nest", "pest", "vest", "chest", "crest", "guest", "quest", "forest", "honest", "harvest"] },
+    { s: "ous", m: "full of or having", minStem: 4 },
+    { s: "ive", m: "having the quality of", minStem: 4 },
+    { s: "ic", m: "relating to", minStem: 4 },
+    { s: "al", m: "relating to", minStem: 4 },
+    { s: "ed", m: "action in the past", minStem: 3, exclude: ["need", "seed", "feed", "weed", "reed", "deed", "bleed", "breed", "creed", "freed", "greed", "speed", "steed", "shed", "sled", "fled", "bled", "bred", "shred", "red", "bed", "fed", "led", "wed", "hundred", "sacred", "hatred"] },
+    { s: "ly", m: "in a certain way", minStem: 3, exclude: ["only", "early", "ugly", "belly", "jelly", "holly", "jolly", "folly", "rally", "tally", "valley", "alley", "pulley", "lily", "rely", "reply", "apply", "supply", "imply", "fly", "sly", "ally", "bully", "family"] },
+    { s: "er", m: "more / a person who", minStem: 4, exclude: ["water", "paper", "river", "winter", "summer", "under", "after", "other", "never", "ever", "over", "mother", "father", "brother", "sister", "together", "weather", "feather", "letter", "better", "butter", "matter", "hammer", "corner", "dinner", "finger", "flower", "garden", "silver", "timber", "center", "master", "monster", "spider", "tiger", "tower", "power"] },
+    { s: "ry", m: "practice or state of", minStem: 4 },
+    { s: "s", m: "more than one (plural)", minStem: 4, exclude: ["this", "thus", "plus", "class", "glass", "grass", "pass", "mass", "less", "mess", "boss", "loss", "moss", "toss", "cross", "dress", "press", "guess", "chess", "bless", "focus", "campus", "cactus", "radius", "status", "series", "species", "always", "across", "towards"] }
   ];
 
   let working = clean;
@@ -2716,7 +2724,9 @@ function analyzeWordMorphemes(rawWord) {
   }
 
   for (const item of suffixes) {
-    if (working.endsWith(item.s) && working.length - item.s.length >= 4) {
+    const minStem = item.minStem || 4;
+    const isExcluded = item.exclude && item.exclude.includes(clean);
+    if (!isExcluded && working.endsWith(item.s) && working.length - item.s.length >= minStem) {
       foundSuffix = { part: `-${item.s}`, meaning: item.m };
       working = working.slice(0, -item.s.length);
       break;
@@ -2772,6 +2782,16 @@ function analyzeWordMorphemes(rawWord) {
     word: clean,
     verified: false,
     pendingLive: true,
+    pendingMorpheme: needsWiktionary,
+    morphemeSource: "",
+    pos: "word",
+    def: "Looking up dictionary definition...",
+    prefix: foundPrefix,
+    roots,
+    suffix: foundSuffix
+  };
+}
+
 function cleanWiktionaryToken(raw) {
   if (!raw) return "";
   let s = raw
@@ -3037,18 +3057,6 @@ async function fetchLiveDictionaryDefinition(cleanWord, contextSentence) {
             }
           });
         });
-      }
-
-            if (score > bestScore) {
-              bestScore = score;
-              let cleanDef = rawText.replace(/^\([^)]+\)\s*/, "");
-              if (cleanDef.length > 120 && cleanDef.includes(";")) {
-                cleanDef = cleanDef.split(";")[0].trim() + ".";
-              }
-              bestChoice = { pos, def: cleanDef };
-            }
-          });
-        }
       }
 
       if (bestChoice && bestScore >= 35) {
