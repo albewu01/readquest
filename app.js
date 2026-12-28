@@ -236,7 +236,10 @@ function loadInitialState() {
           if (!Array.isArray(area[key]) || !Array.isArray(defArea[key])) return;
           area[key].forEach((p) => {
             const match = defArea[key].find((dp) => dp.title === p.title);
-            if (match) p.text = match.text;
+            if (match) {
+              p.text = match.text;
+              p.questions = match.questions;
+            }
           });
         });
       });
@@ -789,27 +792,27 @@ function renderHub() {
             </button>
           </div>
         `;
+function prepareShuffledPassage(passage) {
+  if (!passage || !Array.isArray(passage.questions)) return passage;
+  return {
+    ...passage,
+    questions: passage.questions.map((q) => {
+      if (!q || !Array.isArray(q.options) || q.options.length < 2) return q;
+      const tagged = q.options.map((opt, idx) => ({
+        text: opt,
+        isCorrect: idx === q.answer
+      }));
+      for (let i = tagged.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
       }
-
-      const displayTitle = state.testReadyMode ? stripLeadingEmoji(c.passage.title) : c.passage.title;
-      const diffTag = getDifficultyBadgeLabel(c.passage.difficulty || 1);
-      return `
-        <div class="daily-card ${c.typeClass} ${c.isCompleted ? "completed" : ""}">
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-              <span class="type-badge ${c.badgeClass}">${c.areaTitle}</span>
-              <span class="pill ${c.isCompleted ? "green" : "blue"}">${c.isCompleted ? "✅ Done" : c.priorityTag}</span>
-            </div>
-            <h3 style="margin:0 0 4px; font-size:1.06rem;">${c.orderNum}. ${displayTitle}</h3>
-            <p style="margin:0; font-size:0.85rem; color:var(--muted);">${c.passage.skill} • <strong>${diffTag}</strong> • ${c.unseenCount} new left</p>
-          </div>
-          <button class="btn ${c.isCompleted ? "btn-secondary" : "btn-primary"}" onclick="openDailyActivity('${c.areaId}')">
-            ${c.isCompleted ? "✨ Next New Passage →" : `Start Step ${c.orderNum} →`}
-          </button>
-        </div>
-      `;
+      return {
+        ...q,
+        options: tagged.map((t) => t.text),
+        answer: tagged.findIndex((t) => t.isCorrect)
+      };
     })
-    .join("");
+  };
 }
 
 function openDailyActivity(areaId) {
@@ -823,7 +826,7 @@ function openDailyActivity(areaId) {
   state.activeQuest = {
     areaId: target.areaId,
     strand: target.strand,
-    passage: target.passage
+    passage: prepareShuffledPassage(target.passage)
   };
   state.currentQuestionIdx = 0;
   state.selectedOptionIdx = null;
@@ -857,7 +860,7 @@ function renderLab() {
       state.activeQuest = {
         areaId: firstCard.areaId,
         strand: firstCard.strand,
-        passage: firstCard.passage
+        passage: prepareShuffledPassage(firstCard.passage)
       };
       state.currentQuestionIdx = 0;
       state.selectedOptionIdx = null;
@@ -1994,24 +1997,24 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             `Where does ${bp.hero} go in this story?`,
             `To the ${bp.setting}`,
-            "To a noisy train station",
-            "To a snowy mountain",
+            "To a neighbor's backyard",
+            "To a community sports field",
             `The story begins with ${bp.hero} going to the ${bp.setting}.`,
             { strategy: "Questioning", text: "Ask 'Where does the story happen?' and check the opening sentence for the place.", textZh: "策略提示——提问：问问自己“故事发生在哪里？”，查看第一句中的地点。" }
           ),
           shuffleQuestionOptions(
             `How did ${bp.hero} solve the problem?`,
             `${bp.hero} ${bp.solution}`,
-            `${bp.hero} went home without trying`,
-            `${bp.hero} threw the ${bp.object} away`,
+            `${bp.hero} decided to go home early`,
+            `${bp.hero} waited for someone else to notice`,
             `The passage explains that ${bp.hero} ${bp.solution}.`,
             { strategy: "Summarizing", text: "Trace the story steps from the problem to what happened right after stopping to think.", textZh: "策略提示——总结：顺着故事步骤，看看停下来思考后做了什么来解决问题。" }
           ),
           shuffleQuestionOptions(
             `How does ${bp.hero} feel at the end?`,
             `${bp.feeling}`,
-            "Angry and tired",
-            "Scared of the dark",
+            "Worried and tired",
+            "Unsure about what to do next",
             `At the end, ${bp.hero} feels ${bp.feeling}.`,
             { strategy: "Visualizing", text: "Picture the final moment of the story—what expression would be on the character's face?", textZh: "策略提示——视觉化想象：想象故事最后一刻的画面，人物脸上会是什么表情？" }
           )
@@ -2029,24 +2032,24 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             `Which character trait best describes ${bp.hero}?`,
             bp.moodWord.charAt(0).toUpperCase() + bp.moodWord.slice(1),
-            "Careless and easily distracted",
-            "Impatient and ready to quit",
+            "Cautious and hesitant to act",
+            "Impatient and eager to finish quickly",
             `${bp.hero} stayed focused and ${bp.cleverMove}, showing a ${bp.moodWord} character.`,
             { strategy: "Making Inferences", text: "Combine the character's actions with how they reacted under pressure to infer their strongest trait.", textZh: "策略提示——推论：结合人物的行动和面对压力时的反应，推断其最突出的性格特点。" }
           ),
           shuffleQuestionOptions(
             `Why did the author mention what the other people were doing?`,
             `To contrast their reaction with ${bp.hero}'s calm problem-solving`,
-            "To show that nobody cared about the event",
-            "To explain how the building was constructed",
+            "To show that the group needed more time to prepare",
+            "To explain how the group arrived at the location",
             `Contrasting others' reactions highlights how steady and creative ${bp.hero} remained.`,
             { strategy: "Questioning", text: "Ask: why did the author show two different reactions side by side in the same sentence?", textZh: "策略提示——提问：问问自己，作者为什么要在同一句话里并列描写两种不同的反应？" }
           ),
           shuffleQuestionOptions(
             `What was the key turning point in the passage?`,
             `${bp.hero} ${bp.cleverMove}`,
-            `${bp.hero} walked away from ${bp.setting}`,
-            "The event was canceled for the day",
+            `${bp.hero} first noticed the problem with the ${bp.object}`,
+            "The group paused to look for a quick replacement",
             `That decisive action resolved the obstacle before others even realized it.`,
             { strategy: "Summarizing", text: "Put the problem and outcome in order—spot the exact action that shifted the situation.", textZh: "策略提示——总结：把问题和结果按顺序理清，找出扭转局面的关键动作。" }
           )
@@ -2064,24 +2067,24 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             "Which central theme is best developed through this scene?",
             bp.theme.charAt(0).toUpperCase() + bp.theme.slice(1),
-            "Speed is always more valuable than careful observation",
-            "Old objects should immediately be discarded",
+            "Finishing a job quickly prevents unnecessary delays",
+            "Historical objects are best preserved by leaving them untouched",
             `The narrative shows that ${bp.theme}.`,
             { strategy: "Determining Importance", text: "Look beyond the specific setting and ask what universal lesson a reader can apply to their own life.", textZh: "策略提示——确定重点：跳出具体场景，思考读者可以从中提炼出什么普遍适用的人生道理。" }
           ),
           shuffleQuestionOptions(
             `What obstacle created tension for ${bp.hero}?`,
             bp.tension.charAt(0).toUpperCase() + bp.tension.slice(1),
-            `${bp.hero} forgot why they came to ${bp.setting}`,
-            "There were no details worth noticing",
+            "The dim desk lamp made it impossible to see the markings",
+            "Others in the room disagreed about what the relic was worth",
             `The external pressure (${bp.tension}) tested ${bp.hero}'s patience.`,
             { strategy: "Monitoring Comprehension", text: "Spot the concession signal word ('Although') to identify the pressure pushing against the protagonist.", textZh: "策略提示——理解监控：找到转折信号词（“Although”），辨别给主角带来压力的阻碍。" }
           ),
           shuffleQuestionOptions(
             `What did ${bp.hero}'s careful attention ultimately uncover or accomplish?`,
             bp.insight.charAt(0).toUpperCase() + bp.insight.slice(1),
-            "Nothing useful was discovered",
-            "Someone else finished the task instead",
+            "It convinced the rest of the room to pause their work and help",
+            "It showed that the relic belonged in a different archive box",
             `Because ${bp.hero} slowed down, ${bp.insight}.`,
             { strategy: "Connecting", text: "Connect the protagonist's refusal to rush with the exact breakthrough that follows.", textZh: "策略提示——建立联系：把主角不愿匆忙行事的态度与随后出现的突破联系起来。" }
           )
@@ -2104,24 +2107,24 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             `What is one true fact about ${bp.topic.toLowerCase()}?`,
             `They ${bp.fact1}`,
-            "They live inside school lockers",
-            "They are made of plastic",
+            "They live only in snowy mountain caves",
+            "They stay hidden underground all year",
             `The passage states that they ${bp.fact1}.`,
             { strategy: "Questioning", text: "Ask 'What does the text tell us about where or how they live?' and verify the fact.", textZh: "策略提示——提问：问问自己“文章怎么介绍它们的生活方式？”，回到文中核对事实。" }
           ),
           shuffleQuestionOptions(
             `What else can ${bp.topic.toLowerCase()} do?`,
             `They ${bp.fact2}`,
-            "They drive yellow buses",
-            "They bake bread",
+            "They build tall mud nests in trees",
+            "They change colors to match the sky",
             `The text explains that they ${bp.fact2}.`,
             { strategy: "Determining Importance", text: "Focus on the specific body feature or action described in the middle sentence.", textZh: "策略提示——确定重点：关注中间句子里描写的具体身体特点或行为。" }
           ),
           shuffleQuestionOptions(
             `Which detail is at the end of the passage?`,
             `${bp.topic} ${bp.fact3}`,
-            `${bp.topic} sleep all summer`,
-            `${bp.topic} paint pictures`,
+            `${bp.topic} travel in large flocks each winter`,
+            `${bp.topic} sleep during the rainy season`,
             `The final sentence shares that ${bp.topic.toLowerCase()} ${bp.fact3}.`,
             { strategy: "Summarizing", text: "Review the closing fact that explains how they survive or help nature.", textZh: "策略提示——总结：回顾结尾那句说明它们如何生存或帮助自然的事实。" }
           )
@@ -2139,24 +2142,24 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             `What is a major benefit of ${bp.topic.toLowerCase()}?`,
             bp.benefit.charAt(0).toUpperCase() + bp.benefit.slice(1),
-            "They make cities louder and warmer",
-            "They replace all schools and parks",
+            "They require less planning than traditional city projects",
+            "They completely replace the need for natural habitats",
             `The passage explains that ${bp.benefit}.`,
             { strategy: "Monitoring Comprehension", text: "Look for the cause-and-effect link ('Because of this') to trace the positive result.", textZh: "策略提示——理解监控：找到因果连接词（“Because of this”），追踪带来的积极结果。" }
           ),
           shuffleQuestionOptions(
             `Which supporting evidence do researchers share?`,
             bp.evidence.charAt(0).toUpperCase() + bp.evidence.slice(1),
-            "The method only works once every century",
-            "Nobody has ever tested it outdoors",
+            "The system works best only during dry winter months",
+            "Planners must rebuild the system every few weeks",
             `Researchers highlight that ${bp.evidence}.`,
             { strategy: "Determining Importance", text: "Scan for what researchers specifically point out to prove the idea works.", textZh: "策略提示——确定重点：寻找研究者具体指出的证据，看看它如何证明这个方法有效。" }
           ),
           shuffleQuestionOptions(
             `What makes ${bp.topic.toLowerCase()} possible in the first place?`,
             bp.phenomenon.charAt(0).toUpperCase() + bp.phenomenon.slice(1),
-            "Heavy steel machines running all night",
-            "Freezing snowstorms in July",
+            "Specialized factory materials shipped from overseas",
+            "Heavy machinery running continuously overnight",
             `The opening sentence explains that they rely on ${bp.phenomenon}.`,
             { strategy: "Summarizing", text: "Connect the core feature introduced at the start to the outcome described next.", textZh: "策略提示——总结：把开头介绍的核心原理与后面描述的效果联系起来。" }
           )
@@ -2174,24 +2177,24 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             `How does ${bp.topic.toLowerCase()} achieve its results?`,
             `Through ${bp.mechanism}`,
-            "By ignoring natural cycles completely",
-            "By replacing ecosystems with concrete walls",
+            "By replacing natural cycles with artificial controls",
+            "By limiting real-world trials to controlled laboratories",
             `The opening sentence specifies that it works through ${bp.mechanism}.`,
             { strategy: "Determining Importance", text: "Identify the exact scientific mechanism explained before the comparison.", textZh: "策略提示——确定重点：在对比之前找出文章解释的具体科学机制。" }
           ),
           shuffleQuestionOptions(
             "What contrast does the author use to highlight this system's strength?",
             `It is compared against ${bp.contrast}`,
-            "It is compared against ancient poetry",
-            "No comparison is made in the text",
+            "It is compared against early laboratory prototypes",
+            "It is compared against seasonal weather forecasts",
             `The word 'Unlike' contrasts it with ${bp.contrast}.`,
             { strategy: "Monitoring Comprehension", text: "Use the contrast signal word ('Unlike') to see what older or weaker approach is being compared.", textZh: "策略提示——理解监控：借助对比信号词（“Unlike”），看看文章拿它和什么旧方法进行了对比。" }
           ),
           shuffleQuestionOptions(
             "Which measurable impact supports the author's conclusion?",
             bp.impact.charAt(0).toUpperCase() + bp.impact.slice(1),
-            "It costs twice as much with no benefit",
-            "It prevents scientists from collecting data",
+            "It eliminates the need for engineers to monitor local ecosystems",
+            "It produces results immediately without requiring design shifts",
             `The text cites the concrete outcome that ${bp.impact}.`,
             { strategy: "Questioning", text: "Ask 'What concrete proof shows this system works?' and inspect the evidence after the colon.", textZh: "策略提示——提问：问问自己“有什么具体证据表明这个系统有效？”，查看冒号后的内容。" }
           )
@@ -2214,24 +2217,24 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             `Which two smaller words make "${bp.target}"?`,
             bp.parts,
-            "cat + hat",
-            "run + jump",
+            `${bp.target.slice(0, 3)} + ${bp.target.slice(3)}`,
+            `${bp.parts.split(" + ")[0]} + ${bp.parts.split(" + ")[0]}`,
             `"${bp.target}" joins ${bp.parts}.`,
             { strategy: "Monitoring Comprehension", text: "Split the target word right down the middle and check both smaller words.", textZh: "策略提示——理解监控：把目标词从中间拆开，检查左右两个小词。" }
           ),
           shuffleQuestionOptions(
             `What does "${bp.target}" mean in this sentence?`,
             bp.meaning.charAt(0).toUpperCase() + bp.meaning.slice(1),
-            "A noisy airplane",
-            "A winter coat",
+            "A bright place where people play outside",
+            "A smooth tool used for drawing pictures",
             `Context clues and word parts show "${bp.target}" means ${bp.meaning}.`,
             { strategy: "Connecting", text: "Put the meanings of both smaller words together and check if they match the sentence.", textZh: "策略提示——建立联系：把两个小词的意思合在一起，看看是否符合句子语境。" }
           ),
           shuffleQuestionOptions(
             "What strategy helps you figure out a compound word?",
             "Breaking it into two smaller words you already know",
-            "Skipping the whole paragraph",
-            "Counting only the vowels",
+            "Looking only at the first letter of the word",
+            "Counting how many syllables are in the sentence",
             "Splitting compound words into two root words unlocks their meaning.",
             { strategy: "Determining Importance", text: "Reflect on the reading move you just used to decode the word.", textZh: "策略提示——确定重点：回想刚才用来破解这个词的阅读方法。" }
           )
@@ -2249,8 +2252,8 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             `Using word parts and context clues, what does "${bp.word}" mean?`,
             bp.meaning.charAt(0).toUpperCase() + bp.meaning.slice(1),
-            "To sleep through the afternoon",
-            "To paint something bright yellow",
+            `The opposite of "${bp.root}" in a quiet setting`,
+            `To finish "${bp.root}" faster than usual`,
             `Combining the affix (${bp.prefix}) with the root "${bp.root}" shows it means ${bp.meaning}.`,
             { strategy: "Connecting", text: "Cover the affix, find the meaning of the core root word, then test how the affix shifts its meaning in the sentence.", textZh: "策略提示——建立联系：遮住词缀，先想核心词根的意思，再测试词缀在句子里如何改变词义。" }
           ),
@@ -2265,8 +2268,8 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             `Which clue word in the sentence helps set up the meaning of "${bp.word}"?`,
             bp.contrastWord,
-            "afternoon",
-            "chapter",
+            bp.compound,
+            "before",
             `The word "${bp.contrastWord}" gives a clear contrast/situation clue.`,
             { strategy: "Monitoring Comprehension", text: "Re-read the first half of the sentence to spot the descriptive clue that contrasts with or leads into the target word.", textZh: "策略提示——理解监控：重读前半句，找出与目标词形成对比或铺垫的线索词。" }
           )
@@ -2284,24 +2287,24 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             `Based on context clues, what does "${bp.word}" most nearly mean?`,
             bp.meaning.charAt(0).toUpperCase() + bp.meaning.slice(1),
-            "Completely identical in every way",
-            "Loud enough to wake a neighborhood",
+            `Similar in meaning to "${bp.antonym}"`,
+            "Repeated several times for emphasis",
             `The contrast with "${bp.antonym}" and surrounding details show "${bp.word}" means ${bp.meaning}.`,
             { strategy: "Monitoring Comprehension", text: "Locate the contrast signal phrase and use the opposite meaning of the paired word to test your definition.", textZh: "策略提示——理解监控：找到表示对比的信号短语，借助配对反义词的意思反向推导词义。" }
           ),
           shuffleQuestionOptions(
             `Which word in the sentence acts as an antonym (opposite) clue for "${bp.word}"?`,
             bp.antonym,
-            "manual",
-            "minutes",
+            "approach",
+            "records",
             `"${bp.antonym}" is set in direct contrast to "${bp.word}".`,
             { strategy: "Determining Importance", text: "Scan the sentence for the contrasting word that carries the opposite shade of meaning.", textZh: "策略提示——确定重点：在句子中找出与目标词意思相反的对比词。" }
           ),
           shuffleQuestionOptions(
             "How do classical word roots or contrast signals help on challenging texts?",
             "They let readers deduce unfamiliar academic meanings without stopping their flow",
-            "They tell you which page number to skip",
-            "They always make a word mean the exact same thing as its neighbor",
+            "They show which sentences contain the author's main opinion",
+            "They replace the need to read the rest of the paragraph",
             "Combining morphology and contrast clues unlocks advanced academic vocabulary.",
             { strategy: "Connecting", text: "Reflect on how you combined word structure and sentence contrast to solve the first question.", textZh: "策略提示——建立联系：回想刚才你是如何把词根结构和句子对比结合起来解出第一题的。" }
           )
@@ -2324,24 +2327,24 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             "What is the main idea of this passage?",
             bp.summary,
-            "How to fly a kite in the wind",
-            "Where to buy new shoes",
+            "How to plan a weekend trip with family",
+            "Why students should finish homework early",
             `Every sentence supports the idea that ${bp.summary.toLowerCase()}.`,
             { strategy: "Summarizing", text: "Put both reasons together under one big idea that matches the whole passage.", textZh: "策略提示——总结：把两个理由合在一起，选出能概括整篇文章的中心思想。" }
           ),
           shuffleQuestionOptions(
             "What is one reason this habit is helpful?",
             `It ${bp.point1}`,
-            "It makes you late for school",
-            "It breaks your pencils",
+            "It takes only a few seconds each week",
+            "It helps you pack your backpack faster",
             `The text explains that it ${bp.point1}.`,
             { strategy: "Determining Importance", text: "Check the first supporting reason introduced after the topic sentence.", textZh: "策略提示——确定重点：查看主题句后面给出的第一个理由。" }
           ),
           shuffleQuestionOptions(
             "What is a second detail that supports the main idea?",
             `It ${bp.point2}`,
-            "It snows in the classroom",
-            "It turns grass purple",
+            "It is only practiced during rainy days",
+            "It requires special tools from a store",
             `The second supporting detail says it ${bp.point2}.`,
             { strategy: "Questioning", text: "Ask 'What is the second benefit listed?' and scan for the signal word 'Second'.", textZh: "策略提示——提问：问问自己“列出的第二个好处是什么？”，寻找信号词“Second”。" }
           )
@@ -2359,24 +2362,24 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             "Which sentence best states the main idea?",
             bp.claim,
-            "Neighborhoods never change their routines",
-            "Only scientists are allowed to join community projects",
+            "Most neighborhoods prefer keeping their current routines",
+            "Community projects succeed only when schools provide funding",
             `The whole paragraph builds evidence around the main idea: ${bp.claim}.`,
             { strategy: "Summarizing", text: "Choose the umbrella idea that covers both examples instead of just one small detail.", textZh: "策略提示——总结：选出像“大伞”一样能涵盖两个例子的主旨，而不是单个小细节。" }
           ),
           shuffleQuestionOptions(
             "What is the author's main purpose for writing this passage?",
             `To ${bp.purpose}`,
-            "To entertain with a fairy tale",
-            "To warn people never to go outside",
+            "To compare two different neighborhood schedules",
+            "To explain the history of how community programs began",
             `Sharing benefits and concluding 'More neighborhoods should explore...' aims to ${bp.purpose}.`,
             { strategy: "Determining Importance", text: "Notice the author's recommendation word ('should') to decide whether the goal is to entertain or persuade.", textZh: "策略提示——确定重点：留意作者表达建议的词（“should”），判断写作目的是娱乐还是说服。" }
           ),
           shuffleQuestionOptions(
             "Which detail supports the author's claim?",
             bp.detail1.charAt(0).toUpperCase() + bp.detail1.slice(1),
-            "Projects require zero teamwork",
-            "Students stopped going to school",
+            "Neighbors meet once a year to vote on school rules",
+            "Families must buy new equipment every semester",
             `The text specifically cites that ${bp.detail1}.`,
             { strategy: "Questioning", text: "Look for the concrete example introduced by 'For example' to verify the supporting detail.", textZh: "策略提示——提问：找一找“For example”引出的具体例子来核对支持细节。" }
           )
@@ -2394,24 +2397,24 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             "What is the central claim of this passage?",
             bp.claim,
-            "Cities should stop testing new environmental solutions",
-            "Upfront concerns always outweigh measurable results",
+            "Cities should delay new upgrades until every concern disappears",
+            "Upfront costs usually outweigh long-term environmental gains",
             `The passage centers on the claim that ${bp.claim.toLowerCase()}.`,
             { strategy: "Summarizing", text: "Distill the main claim that the real-world evidence is used to support.", textZh: "策略提示——总结：提炼出文中实际数据用来支持的核心主张。" }
           ),
           shuffleQuestionOptions(
             "Why did the author include the concern introduced by 'While'?",
             "To address a counterargument fairly before presenting stronger real-world evidence",
-            "To prove the entire idea has already failed",
-            "To change the topic to an unrelated story",
+            "To suggest that planners should pause testing until costs drop",
+            "To prove that first impressions are usually more reliable than data",
             `Acknowledging that ${bp.counter} and answering it with trial results strengthens the argument.`,
             { strategy: "Questioning", text: "Ask: why would a persuasive writer bring up a critic's worry right before sharing positive trial data?", textZh: "策略提示——提问：问问自己，作者为什么要在给出积极试验数据前先提反对者的担忧？" }
           ),
           shuffleQuestionOptions(
             "Which piece of evidence best counters the skeptics' concern?",
             bp.evidence.charAt(0).toUpperCase() + bp.evidence.slice(1),
-            "Advocates like talking about new ideas",
-            "Cities have many streets",
+            "Advocates believe communities should try new projects quickly",
+            "Planners continue debating which cities should test the idea first",
             `The measurable trial outcome (${bp.evidence}) directly supports the innovation.`,
             { strategy: "Determining Importance", text: "Identify the concrete trial evidence after the colon that directly answers the skeptics.", textZh: "策略提示——确定重点：找出冒号后面直接回应质疑者的具体试验数据。" }
           )
