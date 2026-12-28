@@ -792,6 +792,29 @@ function renderHub() {
             </button>
           </div>
         `;
+      }
+
+      const displayTitle = state.testReadyMode ? stripLeadingEmoji(c.passage.title) : c.passage.title;
+      const diffTag = getDifficultyBadgeLabel(c.passage.difficulty || 1);
+      return `
+        <div class="daily-card ${c.typeClass} ${c.isCompleted ? "completed" : ""}">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+              <span class="type-badge ${c.badgeClass}">${c.areaTitle}</span>
+              <span class="pill ${c.isCompleted ? "green" : "blue"}">${c.isCompleted ? "✅ Done" : c.priorityTag}</span>
+            </div>
+            <h3 style="margin:0 0 4px; font-size:1.06rem;">${c.orderNum}. ${displayTitle}</h3>
+            <p style="margin:0; font-size:0.85rem; color:var(--muted);">${c.passage.skill} • <strong>${diffTag}</strong> • ${c.unseenCount} new left</p>
+          </div>
+          <button class="btn ${c.isCompleted ? "btn-secondary" : "btn-primary"}" onclick="openDailyActivity('${c.areaId}')">
+            ${c.isCompleted ? "✨ Next New Passage →" : `Start Step ${c.orderNum} →`}
+          </button>
+        </div>
+      `;
+    })
+    .join("");
+}
+
 function prepareShuffledPassage(passage) {
   if (!passage || !Array.isArray(passage.questions)) return passage;
   return {
