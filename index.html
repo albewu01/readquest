@@ -18,10 +18,6 @@
           <h1>📚 ReadQuest Studio</h1>
           <p>Grade 4 MAP Reading 2–5 AERO Practice, Vocabulary Detective &amp; Class Reading Wall</p>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <span class="pill blue">Classes 4W (23) &amp; 4S (24)</span>
-          <span class="pill green">iPad Classroom Ready</span>
-        </div>
       </div>
 
       <div class="gateway-grid">
@@ -136,6 +132,8 @@
 
       <nav class="nav-tabs">
         <button class="tab-btn active" data-tab="hub" onclick="switchTab('hub')">🌟 Today's Reading Plan</button>
+        <button class="tab-btn" data-tab="lab" onclick="switchTab('lab')">📖 Active Passage</button>
+        <button class="tab-btn" data-tab="log" onclick="switchTab('log')">✍️ Reading Log &amp; Class Wall</button>
         <button id="tab-btn-teacher" class="tab-btn hidden" data-tab="teacher" onclick="switchTab('teacher')">📊 Teacher Analytics &amp; Roster</button>
       </nav>
 
@@ -362,11 +360,11 @@
           <div class="card">
             <h3 style="margin:0 0 6px;">🤖 Automatic Adaptive Passage Engine</h3>
             <p style="margin:0 0 12px; color:var(--muted); font-size:0.88rem;">
-              <strong>Zero teacher prep required.</strong> Whenever any student finishes all unread passages in a strand, ReadQuest automatically generates a brand-new, unseen passage and 3 MAP AERO questions (with 95% Process Strategy Hints) matched to their level. You control all level promotions directly from the roster table above.
+              <strong>Zero teacher prep required.</strong> Whenever any student finishes all unread passages in a strand, ReadQuest automatically generates a brand-new, unseen passage and 3 MAP AERO questions (with 95% Process Strategy Hints) matched to their level.
             </p>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
               <span class="pill green">🤖 Auto-Generator: Active (Never Runs Out)</span>
-              <span id="pool-count-pill" class="pill blue">Pool: 32 Passages (4 Tiers)</span>
+              <span id="pool-count-pill" class="pill blue">Pool: Passages (4 Tiers)</span>
               <span id="auto-gen-count-pill" class="pill purple">Auto-Generated: 0</span>
             </div>
 
@@ -521,7 +519,7 @@
     <button id="fab-word-games" class="fab-games locked hidden" onclick="handleArcadeTrigger()">🔒 Word Games</button>
   </div>
 
-  <script src="data.js?v=26"></script>
-  <script src="app.js?v=26"></script>
+  <script src="data.js?v=27"></script>
+  <script src="app.js?v=27"></script>
 </body>
 </html>
