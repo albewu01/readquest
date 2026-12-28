@@ -2108,13 +2108,13 @@ function renderDictionaryCard(info) {
   if (!box || !info) return;
 
   const isCompound = info.roots && info.roots.length > 1;
-  const rootLabel = isCompound ? `ROOT WORDS (${info.roots.length} ROOTS)` : "ROOT WORD (CORE)";
+  const rootLabel = isCompound ? `ROOT WORDS (${info.roots.length})` : "ROOT WORD";
   const rootContent = info.roots
     .map(
       (r, idx) => `
-      <div style="${isCompound ? "padding:4px 6px; background:#ffffff; border-radius:8px; border:1px solid var(--border);" : ""}">
-        <div style="font-weight:800; color:var(--primary); font-size:1rem;">${isCompound ? `Root ${idx + 1}: ` : ""}${r.part}</div>
-        <div style="font-size:0.82rem; color:var(--muted);">${r.meaning}</div>
+      <div style="${isCompound ? "padding:3px 6px; background:#ffffff; border-radius:6px; border:1px solid var(--border);" : ""}">
+        <div style="font-weight:700; color:#334155; font-size:0.86rem;">${isCompound ? `Root ${idx + 1}: ` : ""}${r.part}</div>
+        <div style="font-size:0.76rem; color:var(--muted); line-height:1.35;">${r.meaning}</div>
       </div>`
     )
     .join("");
@@ -2126,30 +2126,35 @@ function renderDictionaryCard(info) {
     : "Word-part breakdown";
 
   box.innerHTML = `
-    <div style="border:1.5px solid var(--border); border-radius:14px; padding:12px; background:#ffffff;">
-      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-        <strong style="font-size:1.15rem;">${info.word}</strong>
-        <span class="pill blue">${info.pos}</span>
-        <span class="pill ${info.verified ? "green" : "amber"}">${badgeText}</span>
+    <div style="border:1.5px solid var(--border); border-radius:14px; padding:14px; background:#ffffff;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+        <strong style="font-size:1.35rem; color:#0f172a;">${info.word}</strong>
+        <span class="pill blue" style="font-size:0.76rem; padding:4px 10px;">${info.pos}</span>
+        <span class="pill ${info.verified ? "green" : "amber"}" style="font-size:0.74rem; padding:4px 10px;">${badgeText}</span>
       </div>
-      <p style="margin:4px 0 10px; font-size:0.92rem;"><strong>📖 Kid's Dictionary:</strong> ${info.def}</p>
 
+      <div class="dict-def-box">
+        <div class="dict-def-label">📖 Kid's Dictionary Definition</div>
+        <p class="dict-def-text">${info.def}</p>
+      </div>
+
+      <div class="morpheme-section-label">🧩 Word Parts (Prefix • Root • Suffix)</div>
       <div class="morpheme-grid">
         <div class="morpheme-tile">
-          <div style="font-size:0.74rem; font-weight:800; color:var(--muted);">PREFIX (START)</div>
-          <div style="font-weight:800; color:var(--primary); font-size:1rem; margin-top:2px;">${info.prefix ? info.prefix.part : "None"}</div>
-          <div style="font-size:0.82rem; color:var(--muted);">${info.prefix ? info.prefix.meaning : "No prefix detected"}</div>
+          <div style="font-size:0.68rem; font-weight:700; color:var(--muted);">PREFIX</div>
+          <div style="font-weight:700; color:#334155; font-size:0.86rem; margin-top:2px;">${info.prefix ? info.prefix.part : "None"}</div>
+          <div style="font-size:0.76rem; color:var(--muted); line-height:1.35;">${info.prefix ? info.prefix.meaning : "No prefix"}</div>
         </div>
 
         <div class="morpheme-tile">
-          <div style="font-size:0.74rem; font-weight:800; color:var(--muted);">${rootLabel}</div>
+          <div style="font-size:0.68rem; font-weight:700; color:var(--muted);">${rootLabel}</div>
           <div class="root-parts-stack">${rootContent}</div>
         </div>
 
         <div class="morpheme-tile">
-          <div style="font-size:0.74rem; font-weight:800; color:var(--muted);">SUFFIX (ENDING)</div>
-          <div style="font-weight:800; color:var(--primary); font-size:1rem; margin-top:2px;">${info.suffix ? info.suffix.part : "None"}</div>
-          <div style="font-size:0.82rem; color:var(--muted);">${info.suffix ? info.suffix.meaning : "No suffix detected"}</div>
+          <div style="font-size:0.68rem; font-weight:700; color:var(--muted);">SUFFIX</div>
+          <div style="font-weight:700; color:#334155; font-size:0.86rem; margin-top:2px;">${info.suffix ? info.suffix.part : "None"}</div>
+          <div style="font-size:0.76rem; color:var(--muted); line-height:1.35;">${info.suffix ? info.suffix.meaning : "No suffix"}</div>
         </div>
       </div>
     </div>
