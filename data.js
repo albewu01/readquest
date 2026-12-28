@@ -2039,7 +2039,16 @@ const CHILDRENS_DICTIONARY = {
   bicycle: { pos: "noun", def: "A two-wheeled vehicle that you ride by pushing pedals with your feet.", prefix: { part: "bi-", meaning: "two" }, roots: [{ part: "cycle", meaning: "a wheel or repeating circle" }], suffix: null },
   truss: { pos: "noun", def: "A strong frame made of linked triangles used to support a bridge or roof." },
   bridge: { pos: "noun", def: "A structure built over water, a valley, or a road so people and vehicles can cross safely." },
-  collapse: { pos: "verb", def: "To fall down or cave in suddenly because of too much weight or pressure." },
+  collapse: { pos: "verb", def: "To fall down or cave in suddenly because of too much weight or pressure.", prefix: { part: "col-", meaning: "together or completely" }, roots: [{ part: "lapse", meaning: "to slip, slide, or fall" }], suffix: null },
+  almost: { pos: "adverb", def: "Very nearly; very close to happening or being true, but not completely." },
+  nearly: { pos: "adverb", def: "Almost; very close to a number, place, or amount." },
+  actually: { pos: "adverb", def: "In fact; really or truly." },
+  completely: { pos: "adverb", def: "Totally; all the way, with nothing left out.", prefix: null, roots: [{ part: "complete", meaning: "whole or finished" }], suffix: { part: "-ly", meaning: "in a certain way" } },
+  especially: { pos: "adverb", def: "More than usual; mainly or in particular." },
+  suddenly: { pos: "adverb", def: "Happening very quickly and without warning.", prefix: null, roots: [{ part: "sudden", meaning: "quick and unexpected" }], suffix: { part: "-ly", meaning: "in a certain way" } },
+  instead: { pos: "adverb", def: "In place of someone or something else." },
+  however: { pos: "adverb", def: "But; on the other hand (used to show a contrast)." },
+  although: { pos: "conjunction", def: "Even though; used to introduce a contrast." },
   force: { pos: "noun", def: "A push or pull that can move, bend, or press against an object." },
   sturdy: { pos: "adjective", def: "Strong, solid, and well built so it does not easily break or tip over." },
   tower: { pos: "noun", def: "A tall, strong structure that supports a bridge or rises high above the ground." },
@@ -2082,7 +2091,7 @@ const CHILDRENS_DICTIONARY = {
   kayak: { pos: "noun", def: "A narrow, lightweight boat moved through water using a double-bladed paddle." },
   workshop: { pos: "noun", def: "A room or building where tools and machines are used to make or repair things." },
   apprentice: { pos: "noun", def: "A beginner who works alongside a skilled master to learn a craft or trade." },
-  microscopic: { pos: "adjective", def: "So tiny that it can only be seen clearly with a microscope or magnifying lens." },
+  microscopic: { pos: "adjective", def: "So tiny that it can only be seen clearly with a microscope or magnifying lens.", prefix: { part: "micro-", meaning: "very small" }, roots: [{ part: "scope", meaning: "to look or see" }], suffix: { part: "-ic", meaning: "relating to or having the nature of" } },
   delicate: { pos: "adjective", def: "Very fine, fragile, and easily bent or broken if not handled gently." },
   patient: { pos: "adjective", def: "Able to stay calm and keep trying without getting angry or rushing." },
   mangrove: { pos: "noun", def: "A coastal tree with tangled stilt-like roots that grows directly in salty ocean water." },
@@ -2334,6 +2343,9 @@ const AFFIX_MEANINGS = {
   "anti-": "against",
   "auto-": "self",
   "co-": "together or with",
+  "col-": "together or with",
+  "com-": "together or with",
+  "con-": "together or with",
   "de-": "down, away, or reverse",
   "en-": "to put into or make",
   "em-": "to put into or make",
@@ -2620,11 +2632,11 @@ function analyzeWordMorphemes(rawWord) {
       dictMatch.entry.suffix !== undefined);
 
   // If Wiktionary already gave us a verified linguistic breakdown, use it directly
-  if (liveMorph && liveMorph.resolved) {
+  if (liveMorph && liveMorph.resolved && (liveMorph.prefix || liveMorph.suffix || (liveMorph.roots && liveMorph.roots.length > 1))) {
     const roots =
       liveMorph.roots && liveMorph.roots.length > 0
         ? liveMorph.roots
-        : [{ part: dictMatch ? dictMatch.key : clean, meaning: (dictMatch && dictMatch.entry.def) || "core base/root word" }];
+        : [{ part: dictMatch ? dictMatch.key : clean, meaning: "core base/root word" }];
     return {
       word: clean,
       verified: !!dictMatch,
@@ -2639,7 +2651,7 @@ function analyzeWordMorphemes(rawWord) {
     };
   }
 
-  // Fast offline fallback while Wiktionary loads (or if offline)
+  // Fast offline fallback while Wiktionary loads (or when Wiktionary has no English affix template)
   const prefixes = [
     { p: "photo", m: "light" },
     { p: "hydro", m: "water" },
@@ -2681,6 +2693,9 @@ function analyzeWordMorphemes(rawWord) {
     { s: "ist", m: "a person who specializes in" },
     { s: "est", m: "the most" },
     { s: "ous", m: "full of or having" },
+    { s: "ive", m: "having the quality of" },
+    { s: "ic", m: "relating to" },
+    { s: "al", m: "relating to" },
     { s: "ed", m: "action in the past" },
     { s: "ly", m: "in a certain way" },
     { s: "er", m: "more / a person who" },
@@ -2727,10 +2742,12 @@ function analyzeWordMorphemes(rawWord) {
   }
 
   if (!roots) {
-    const baseMeaning =
-      (CHILDRENS_DICTIONARY[displayRoot] && CHILDRENS_DICTIONARY[displayRoot].def) ||
-      COMMON_ROOT_WORDS[displayRoot] ||
-      (!foundPrefix && !foundSuffix && dictMatch ? dictMatch.entry.def : "core base/root word");
+    const isSameAsWord = displayRoot === clean && !foundPrefix && !foundSuffix;
+    const baseMeaning = isSameAsWord
+      ? "base word (no prefix or suffix)"
+      : (CHILDRENS_DICTIONARY[displayRoot] && CHILDRENS_DICTIONARY[displayRoot].def) ||
+        COMMON_ROOT_WORDS[displayRoot] ||
+        "core base/root word";
     roots = [{ part: displayRoot, meaning: baseMeaning }];
   }
 
@@ -2755,14 +2772,17 @@ function analyzeWordMorphemes(rawWord) {
     word: clean,
     verified: false,
     pendingLive: true,
-    pendingMorpheme: needsWiktionary,
-    morphemeSource: "",
-    pos: "word",
-    def: "Looking up dictionary definition...",
-    prefix: foundPrefix,
-    roots,
-    suffix: foundSuffix
-  };
+function cleanWiktionaryToken(raw) {
+  if (!raw) return "";
+  let s = raw
+    .replace(/\[\[([^|\]]*\|)?([^\]]+)\]\]/g, "$2") // [[target|label]] -> label
+    .replace(/<[^>]*>/g, "")                        // strip inline modifiers like <t:all>
+    .replace(/#[^|\s]*/g, "")                       // strip section anchors like #Etymology_1
+    .replace(/['"`]/g, "")
+    .trim();
+  // Normalize accidental double hyphens (e.g. "al--")
+  s = s.replace(/-+/g, "-");
+  return s;
 }
 
 function parseWiktionaryEnglishEtymology(wikitext, fallbackWord) {
@@ -2795,11 +2815,12 @@ function parseWiktionaryEnglishEtymology(wikitext, fallbackWord) {
       if (p.includes("=")) {
         const eqIdx = p.indexOf("=");
         const k = p.slice(0, eqIdx).trim().toLowerCase();
-        const v = p.slice(eqIdx + 1).trim();
+        const v = cleanWiktionaryToken(p.slice(eqIdx + 1));
         const gMatch = k.match(/^(?:t|gloss)(\d+)$/);
         if (gMatch && v) glossMap[Number(gMatch[1])] = v;
       } else {
-        positional.push(p.replace(/[\[\]]/g, ""));
+        const cleaned = cleanWiktionaryToken(p);
+        if (cleaned) positional.push(cleaned);
       }
     }
 
@@ -2820,22 +2841,22 @@ function parseWiktionaryEnglishEtymology(wikitext, fallbackWord) {
     };
 
     if (tplName === "pre" || tplName === "prefix") {
-      const pPart = positional[0].endsWith("-") ? positional[0] : `${positional[0]}-`;
+      const pClean = positional[0].replace(/-+$/g, "");
+      const pPart = `${pClean}-`;
       prefix = { part: pPart.toLowerCase(), meaning: getAffixMeaning(pPart, "prefix", glossMap[1]) };
       for (let i = 1; i < positional.length; i++) {
         roots.push(makeRootObj(positional[i], i + 1));
       }
     } else if (tplName === "suf" || tplName === "suffix") {
-      const sRaw = positional[positional.length - 1];
-      const sPart = sRaw.startsWith("-") ? sRaw : `-${sRaw}`;
+      const sClean = positional[positional.length - 1].replace(/^-+/g, "");
+      const sPart = `-${sClean}`;
       suffix = { part: sPart.toLowerCase(), meaning: getAffixMeaning(sPart, "suffix", glossMap[positional.length]) };
       for (let i = 0; i < positional.length - 1; i++) {
         roots.push(makeRootObj(positional[i], i + 1));
       }
     } else if (tplName === "confix" || tplName === "circumfix") {
-      const pPart = positional[0].endsWith("-") ? positional[0] : `${positional[0]}-`;
-      const sRaw = positional[positional.length - 1];
-      const sPart = sRaw.startsWith("-") ? sRaw : `-${sRaw}`;
+      const pPart = `${positional[0].replace(/-+$/g, "")}-`;
+      const sPart = `-${positional[positional.length - 1].replace(/^-+/g, "")}`;
       prefix = { part: pPart.toLowerCase(), meaning: getAffixMeaning(pPart, "prefix", glossMap[1]) };
       suffix = { part: sPart.toLowerCase(), meaning: getAffixMeaning(sPart, "suffix", glossMap[positional.length]) };
       for (let i = 1; i < positional.length - 1; i++) {
@@ -2847,16 +2868,20 @@ function parseWiktionaryEnglishEtymology(wikitext, fallbackWord) {
       // af / affix / surf: hyphens tell us prefix vs root vs suffix
       positional.forEach((p, idx) => {
         if (p.endsWith("-") && !p.startsWith("-")) {
-          if (!prefix) prefix = { part: p.toLowerCase(), meaning: getAffixMeaning(p, "prefix", glossMap[idx + 1]) };
+          const pNorm = `${p.replace(/-+$/g, "")}-`.toLowerCase();
+          if (!prefix) prefix = { part: pNorm, meaning: getAffixMeaning(pNorm, "prefix", glossMap[idx + 1]) };
         } else if (p.startsWith("-") && !p.endsWith("-")) {
-          suffix = { part: p.toLowerCase(), meaning: getAffixMeaning(p, "suffix", glossMap[idx + 1]) };
+          const sNorm = `-${p.replace(/^-+/g, "")}`.toLowerCase();
+          suffix = { part: sNorm, meaning: getAffixMeaning(sNorm, "suffix", glossMap[idx + 1]) };
         } else {
           roots.push(makeRootObj(p, idx + 1));
         }
       });
     }
 
-    if (prefix || suffix || roots.length >= 2) {
+    // Validate cleaned parts only contain letters/hyphens (no leftover wiki syntax)
+    const validPart = (obj) => !obj || /^[a-z-]+$/i.test(obj.part);
+    if ((prefix || suffix || roots.length >= 2) && validPart(prefix) && validPart(suffix) && roots.every(validPart)) {
       return {
         resolved: true,
         fromWiktionary: true,
@@ -2867,20 +2892,12 @@ function parseWiktionaryEnglishEtymology(wikitext, fallbackWord) {
     }
   }
 
-  // English entry exists on Wiktionary, but has no affix/compound template (simple single root word)
+  // No English affix/compound template found — let our local analyzer handle it instead of forcing None
   return {
     resolved: true,
-    fromWiktionary: true,
+    fromWiktionary: false,
     prefix: null,
-    roots: [
-      {
-        part: fallbackWord,
-        meaning:
-          (CHILDRENS_DICTIONARY[fallbackWord] && CHILDRENS_DICTIONARY[fallbackWord].def) ||
-          COMMON_ROOT_WORDS[fallbackWord] ||
-          "core base/root word"
-      }
-    ],
+    roots: [],
     suffix: null
   };
 }
@@ -2979,27 +2996,27 @@ async function fetchLiveDictionaryDefinition(cleanWord, contextSentence) {
 
       for (const entry of data) {
         if (!entry || !Array.isArray(entry.meanings)) continue;
-        for (const meaning of entry.meanings) {
+        entry.meanings.forEach((meaning, mIdx) => {
           const pos = (meaning.partOfSpeech || "word").toLowerCase();
           const defs = Array.isArray(meaning.definitions) ? meaning.definitions : [];
           defs.forEach((d, idx) => {
             const rawText = (d.definition || "").trim();
             if (!rawText) return;
 
-            let score = 100 - idx * 4;
+            // Favor primary part-of-speech order (mIdx === 0) so everyday adverbs/prepositions aren't beaten by rare nouns
+            let score = 100 - mIdx * 10 - idx * 4;
             const words = rawText.split(/\s+/);
             const wordCount = words.length;
 
-            if (wordCount < 4) score -= 35;
-            if (wordCount >= 5 && wordCount <= 22) score += 15;
+            if (wordCount < 3 && pos !== "adverb" && pos !== "preposition" && pos !== "conjunction") score -= 25;
+            if (wordCount >= 4 && wordCount <= 22) score += 12;
             if (wordCount > 30) score -= 18;
             if (weakRefPattern.test(rawText)) score -= 70;
             if (jargonPattern.test(rawText)) score -= 95;
             if (/^\([^)]+\)/.test(rawText)) score -= 25;
             if ((rawText.match(/;/g) || []).length >= 2) score -= 18;
-            if (pos === "adjective" || pos === "verb" || pos === "noun") score += 8;
             if (pos === "interjection") score -= 25;
-            if (preferredPos.has(pos)) score += 14;
+            if (preferredPos.has(pos)) score += 16;
 
             if (ctxTokens.size > 0) {
               const defPlusEx = `${rawText} ${d.example || ""}`.toLowerCase();
@@ -3009,6 +3026,18 @@ async function fetchLiveDictionaryDefinition(cleanWord, contextSentence) {
               });
               score += Math.min(overlaps, 3) * 12;
             }
+
+            if (score > bestScore) {
+              bestScore = score;
+              let cleanDef = rawText.replace(/^\([^)]+\)\s*/, "");
+              if (cleanDef.length > 120 && cleanDef.includes(";")) {
+                cleanDef = cleanDef.split(";")[0].trim() + ".";
+              }
+              bestChoice = { pos, def: cleanDef };
+            }
+          });
+        });
+      }
 
             if (score > bestScore) {
               bestScore = score;
