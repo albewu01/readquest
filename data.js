@@ -2035,6 +2035,8 @@ const CHILDRENS_DICTIONARY = {
   journey: { pos: "noun", def: "A long trip from one place to another." },
   energy: { pos: "noun", def: "The strength and power a living thing or machine needs to move and work." },
   feature: { pos: "noun", def: "An important or noticeable part of a body, place, or object." },
+  triangle: { pos: "noun", def: "A flat shape with three straight sides and three corners (angles).", prefix: { part: "tri-", meaning: "three" }, roots: [{ part: "angle", meaning: "a corner where two straight lines meet" }], suffix: null },
+  bicycle: { pos: "noun", def: "A two-wheeled vehicle that you ride by pushing pedals with your feet.", prefix: { part: "bi-", meaning: "two" }, roots: [{ part: "cycle", meaning: "a wheel or repeating circle" }], suffix: null },
   truss: { pos: "noun", def: "A strong frame made of linked triangles used to support a bridge or roof." },
   bridge: { pos: "noun", def: "A structure built over water, a valley, or a road so people and vehicles can cross safely." },
   collapse: { pos: "verb", def: "To fall down or cave in suddenly because of too much weight or pressure." },
@@ -2309,8 +2311,207 @@ const CHILDRENS_DICTIONARY = {
 };
 
 const LIVE_DICT_CACHE = {};
+const LIVE_MORPHEME_CACHE = {};
+
+const AFFIX_MEANINGS = {
+  // Common prefixes
+  "un-": "not or opposite of",
+  "re-": "again or back",
+  "pre-": "before",
+  "dis-": "not or apart",
+  "mis-": "wrongly or badly",
+  "non-": "not",
+  "in-": "not or into",
+  "im-": "not or into",
+  "il-": "not",
+  "ir-": "not",
+  "sub-": "under or below",
+  "super-": "above or greater",
+  "over-": "too much or above",
+  "under-": "below or too little",
+  "inter-": "between or among",
+  "trans-": "across or through",
+  "anti-": "against",
+  "auto-": "self",
+  "co-": "together or with",
+  "de-": "down, away, or reverse",
+  "en-": "to put into or make",
+  "em-": "to put into or make",
+  "ex-": "out of or former",
+  "fore-": "before or in front",
+  "mid-": "middle",
+  "out-": "beyond or more than",
+  "post-": "after",
+  "pro-": "forward or in favor of",
+  // Number & science prefixes
+  "uni-": "one",
+  "mono-": "one or single",
+  "bi-": "two",
+  "di-": "two",
+  "tri-": "three",
+  "quad-": "four",
+  "tetra-": "four",
+  "penta-": "five",
+  "hexa-": "six",
+  "oct-": "eight",
+  "octa-": "eight",
+  "deca-": "ten",
+  "centi-": "one hundredth",
+  "milli-": "one thousandth",
+  "kilo-": "one thousand",
+  "multi-": "many",
+  "poly-": "many",
+  "semi-": "half or partly",
+  "hemi-": "half",
+  "bio-": "life or living things",
+  "geo-": "earth",
+  "hydro-": "water",
+  "aqua-": "water",
+  "photo-": "light",
+  "tele-": "far away",
+  "micro-": "very small",
+  "macro-": "large",
+  "chron-": "time",
+  "chrono-": "time",
+  "therm-": "heat",
+  "thermo-": "heat",
+  "astro-": "star or outer space",
+  "eco-": "environment or habitat",
+  "chemo-": "chemical",
+  // Common suffixes
+  "-s": "more than one (plural)",
+  "-es": "more than one (plural)",
+  "-ed": "action in the past",
+  "-ing": "action happening now",
+  "-er": "more / a person or thing that",
+  "-or": "a person or thing that",
+  "-est": "the most",
+  "-ly": "in a certain way",
+  "-ful": "full of",
+  "-less": "without",
+  "-ness": "state or quality of being",
+  "-ment": "action or result of",
+  "-tion": "the act or process of",
+  "-sion": "the act or process of",
+  "-ation": "the act or process of",
+  "-able": "able to be",
+  "-ible": "able to be",
+  "-al": "relating to",
+  "-ial": "relating to",
+  "-ic": "relating to",
+  "-ive": "having the quality of",
+  "-ous": "full of or having",
+  "-y": "full of or like",
+  "-ish": "somewhat like",
+  "-ity": "state or quality of",
+  "-ty": "state or quality of",
+  "-ist": "a person who studies or practices",
+  "-ism": "belief or practice",
+  "-ize": "to make or become",
+  "-ise": "to make or become",
+  "-ify": "to make into",
+  "-en": "made of or to make",
+  "-ance": "state or quality of",
+  "-ence": "state or quality of",
+  "-ant": "one that does / having the quality of",
+  "-ent": "one that does / having the quality of",
+  "-ship": "state, skill, or relationship",
+  "-hood": "state or time of being",
+  "-ward": "in the direction of",
+  "-wards": "in the direction of",
+  "-ry": "practice, place, or state of",
+  "-ery": "practice, place, or state of",
+  "-logy": "the study of",
+  "-ology": "the study of",
+  "-meter": "instrument that measures",
+  "-scope": "instrument for seeing",
+  "-graph": "written or drawn record",
+  "-phone": "sound or voice"
+};
+
+function getAffixMeaning(part, kind, templateGloss) {
+  if (templateGloss && templateGloss.trim()) return templateGloss.trim();
+  const key = part.toLowerCase();
+  if (AFFIX_MEANINGS[key]) return AFFIX_MEANINGS[key];
+  return kind === "prefix" ? "prefix (word beginning)" : "suffix (word ending)";
+}
 
 const COMMON_ROOT_WORDS = {
+  angle: "a corner where two straight lines meet",
+  cycle: "a wheel or repeating circle",
+  pod: "foot or support leg",
+  port: "to carry",
+  struct: "to build",
+  spect: "to look or watch",
+  dict: "to say or speak",
+  scrib: "to write",
+  script: "written text",
+  rupt: "to break or burst",
+  tract: "to pull or drag",
+  vis: "to see",
+  aud: "to hear",
+  phon: "sound or voice",
+  graph: "writing or drawing",
+  meter: "to measure",
+  scope: "to look or see",
+  therm: "heat",
+  chron: "time",
+  bio: "life or living things",
+  geo: "earth",
+  aqua: "water",
+  hydr: "water",
+  photo: "light",
+  tele: "far away",
+  auto: "self",
+  form: "shape or structure",
+  use: "to put to work",
+  care: "attention and caution",
+  help: "to assist or support",
+  hope: "to wish and expect good",
+  kind: "gentle and caring",
+  peace: "calm and quiet",
+  friend: "a person you like and trust",
+  happy: "feeling glad or joyful",
+  safe: "protected from harm",
+  clear: "easy to see or understand",
+  clean: "free from dirt",
+  quick: "moving fast",
+  quiet: "making little or no noise",
+  warm: "comfortably heated",
+  cool: "slightly cold or calm",
+  bright: "shining with strong light",
+  dark: "with little or no light",
+  cloud: "a mass of tiny water drops in the sky",
+  wind: "moving air outdoors",
+  mud: "soft, wet earth",
+  rock: "hard natural stone",
+  salt: "a white mineral found in seawater",
+  dust: "tiny dry particles of dirt",
+  mist: "light fog or fine water droplets",
+  fog: "thick low clouds near the ground",
+  ice: "frozen water",
+  shade: "cool darkness blocked from the sun",
+  noise: "a loud or unwanted sound",
+  luck: "good fortune by chance",
+  health: "the state of being well and strong",
+  sleep: "natural rest for body and mind",
+  thirst: "needing something to drink",
+  leaf: "the flat green part of a plant",
+  trick: "a clever puzzle or act",
+  mess: "a untidy or dirty state",
+  spot: "a small mark or place",
+  stick: "a thin piece of wood or to cling",
+  chill: "unpleasant coldness",
+  view: "to look at or see",
+  read: "to look at and understand written words",
+  write: "to put words onto paper or screen",
+  build: "to construct by putting parts together",
+  move: "to change place or position",
+  work: "effort used to complete a task",
+  learn: "to gain new knowledge or skill",
+  teach: "to help someone learn",
+  grow: "to increase in size or develop",
+  color: "red, blue, green, or any hue we see",
   promise: "to give your word to do something",
   grip: "to hold tightly",
   scan: "to look across carefully",
@@ -2410,6 +2611,35 @@ function analyzeWordMorphemes(rawWord) {
   const clean = (rawWord || "").toLowerCase().replace(/[^a-z]/g, "");
   if (!clean) return null;
 
+  const dictMatch = getBaseEntryFromDictionary(clean);
+  const liveMorph = LIVE_MORPHEME_CACHE[clean];
+  const hasExplicitDictParts =
+    dictMatch &&
+    (dictMatch.entry.prefix !== undefined ||
+      dictMatch.entry.roots !== undefined ||
+      dictMatch.entry.suffix !== undefined);
+
+  // If Wiktionary already gave us a verified linguistic breakdown, use it directly
+  if (liveMorph && liveMorph.resolved) {
+    const roots =
+      liveMorph.roots && liveMorph.roots.length > 0
+        ? liveMorph.roots
+        : [{ part: dictMatch ? dictMatch.key : clean, meaning: (dictMatch && dictMatch.entry.def) || "core base/root word" }];
+    return {
+      word: clean,
+      verified: !!dictMatch,
+      pendingLive: !dictMatch,
+      pendingMorpheme: false,
+      morphemeSource: liveMorph.fromWiktionary ? "Wiktionary" : "",
+      pos: (dictMatch && dictMatch.entry.pos) || "word",
+      def: (dictMatch && dictMatch.entry.def) || "Looking up dictionary definition...",
+      prefix: liveMorph.prefix || null,
+      roots,
+      suffix: liveMorph.suffix || null
+    };
+  }
+
+  // Fast offline fallback while Wiktionary loads (or if offline)
   const prefixes = [
     { p: "photo", m: "light" },
     { p: "hydro", m: "water" },
@@ -2417,11 +2647,15 @@ function analyzeWordMorphemes(rawWord) {
     { p: "chron", m: "time" },
     { p: "trans", m: "across or through" },
     { p: "inter", m: "between or among" },
+    { p: "multi", m: "many" },
     { p: "tele", m: "far away" },
     { p: "auto", m: "self" },
     { p: "anti", m: "against" },
+    { p: "semi", m: "half or partly" },
     { p: "bio", m: "life or living things" },
     { p: "geo", m: "earth" },
+    { p: "tri", m: "three" },
+    { p: "uni", m: "one" },
     { p: "pre", m: "before" },
     { p: "dis", m: "not or apart" },
     { p: "mis", m: "wrongly" },
@@ -2474,12 +2708,11 @@ function analyzeWordMorphemes(rawWord) {
     }
   }
 
-  const dictMatch = getBaseEntryFromDictionary(clean);
-
-  let displayRoot = dictMatch ? dictMatch.key : working;
-  if (!dictMatch && foundSuffix) {
-    if (CHILDRENS_DICTIONARY[working + "e"]) displayRoot = working + "e";
-    else if (working.length >= 3 && working[working.length - 1] === working[working.length - 2]) {
+  let displayRoot = foundPrefix || foundSuffix ? working : dictMatch ? dictMatch.key : working;
+  if (foundSuffix) {
+    if (CHILDRENS_DICTIONARY[working + "e"] || COMMON_ROOT_WORDS[working + "e"]) {
+      displayRoot = working + "e";
+    } else if (working.length >= 3 && working[working.length - 1] === working[working.length - 2]) {
       displayRoot = working.slice(0, -1);
     }
   }
@@ -2495,17 +2728,21 @@ function analyzeWordMorphemes(rawWord) {
 
   if (!roots) {
     const baseMeaning =
-      (dictMatch && dictMatch.entry.def) ||
+      (CHILDRENS_DICTIONARY[displayRoot] && CHILDRENS_DICTIONARY[displayRoot].def) ||
       COMMON_ROOT_WORDS[displayRoot] ||
-      "core base/root word";
+      (!foundPrefix && !foundSuffix && dictMatch ? dictMatch.entry.def : "core base/root word");
     roots = [{ part: displayRoot, meaning: baseMeaning }];
   }
+
+  const needsWiktionary = !hasExplicitDictParts && !liveMorph && clean.length >= 4;
 
   if (dictMatch) {
     return {
       word: clean,
       verified: true,
       pendingLive: false,
+      pendingMorpheme: needsWiktionary,
+      morphemeSource: "",
       pos: dictMatch.entry.pos || "word",
       def: dictMatch.entry.def,
       prefix: dictMatch.entry.prefix !== undefined ? dictMatch.entry.prefix : foundPrefix,
@@ -2518,12 +2755,182 @@ function analyzeWordMorphemes(rawWord) {
     word: clean,
     verified: false,
     pendingLive: true,
+    pendingMorpheme: needsWiktionary,
+    morphemeSource: "",
     pos: "word",
     def: "Looking up dictionary definition...",
     prefix: foundPrefix,
     roots,
     suffix: foundSuffix
   };
+}
+
+function parseWiktionaryEnglishEtymology(wikitext, fallbackWord) {
+  if (!wikitext) return null;
+
+  // Isolate the ==English== section so we never parse another language's etymology
+  const engStart = wikitext.search(/==\s*English\s*==/i);
+  if (engStart === -1) return null;
+  const afterEng = wikitext.slice(engStart + 11);
+  const nextLangOffset = afterEng.search(/\n==[^=]/);
+  const engSection = nextLangOffset === -1 ? afterEng : afterEng.slice(0, nextLangOffset);
+
+  // Match Wiktionary's standard morphological templates inside English etymology
+  const tplRegex = /\{\{\s*(af|affix|pre|prefix|suf|suffix|confix|circumfix|compound|com|surf|surface etymology)\s*\|([^}]+)\}\}/gi;
+  let match;
+  while ((match = tplRegex.exec(engSection)) !== null) {
+    const tplName = match[1].toLowerCase();
+    const rawParams = match[2].split("|").map((p) => p.trim());
+    if (!rawParams.length) continue;
+
+    // First positional parameter must be English ("en")
+    const langParam = rawParams[0].toLowerCase();
+    if (langParam !== "en") continue;
+
+    const positional = [];
+    const glossMap = {};
+    for (let i = 1; i < rawParams.length; i++) {
+      const p = rawParams[i];
+      if (!p) continue;
+      if (p.includes("=")) {
+        const eqIdx = p.indexOf("=");
+        const k = p.slice(0, eqIdx).trim().toLowerCase();
+        const v = p.slice(eqIdx + 1).trim();
+        const gMatch = k.match(/^(?:t|gloss)(\d+)$/);
+        if (gMatch && v) glossMap[Number(gMatch[1])] = v;
+      } else {
+        positional.push(p.replace(/[\[\]]/g, ""));
+      }
+    }
+
+    if (positional.length < 2) continue;
+
+    let prefix = null;
+    let suffix = null;
+    const roots = [];
+
+    const makeRootObj = (partText, posIdx) => {
+      const cleanRoot = partText.replace(/^-|-$/g, "").toLowerCase();
+      const meaning =
+        glossMap[posIdx] ||
+        (CHILDRENS_DICTIONARY[cleanRoot] && CHILDRENS_DICTIONARY[cleanRoot].def) ||
+        COMMON_ROOT_WORDS[cleanRoot] ||
+        "core base/root word";
+      return { part: cleanRoot, meaning };
+    };
+
+    if (tplName === "pre" || tplName === "prefix") {
+      const pPart = positional[0].endsWith("-") ? positional[0] : `${positional[0]}-`;
+      prefix = { part: pPart.toLowerCase(), meaning: getAffixMeaning(pPart, "prefix", glossMap[1]) };
+      for (let i = 1; i < positional.length; i++) {
+        roots.push(makeRootObj(positional[i], i + 1));
+      }
+    } else if (tplName === "suf" || tplName === "suffix") {
+      const sRaw = positional[positional.length - 1];
+      const sPart = sRaw.startsWith("-") ? sRaw : `-${sRaw}`;
+      suffix = { part: sPart.toLowerCase(), meaning: getAffixMeaning(sPart, "suffix", glossMap[positional.length]) };
+      for (let i = 0; i < positional.length - 1; i++) {
+        roots.push(makeRootObj(positional[i], i + 1));
+      }
+    } else if (tplName === "confix" || tplName === "circumfix") {
+      const pPart = positional[0].endsWith("-") ? positional[0] : `${positional[0]}-`;
+      const sRaw = positional[positional.length - 1];
+      const sPart = sRaw.startsWith("-") ? sRaw : `-${sRaw}`;
+      prefix = { part: pPart.toLowerCase(), meaning: getAffixMeaning(pPart, "prefix", glossMap[1]) };
+      suffix = { part: sPart.toLowerCase(), meaning: getAffixMeaning(sPart, "suffix", glossMap[positional.length]) };
+      for (let i = 1; i < positional.length - 1; i++) {
+        roots.push(makeRootObj(positional[i], i + 1));
+      }
+    } else if (tplName === "compound" || tplName === "com") {
+      positional.forEach((p, idx) => roots.push(makeRootObj(p, idx + 1)));
+    } else {
+      // af / affix / surf: hyphens tell us prefix vs root vs suffix
+      positional.forEach((p, idx) => {
+        if (p.endsWith("-") && !p.startsWith("-")) {
+          if (!prefix) prefix = { part: p.toLowerCase(), meaning: getAffixMeaning(p, "prefix", glossMap[idx + 1]) };
+        } else if (p.startsWith("-") && !p.endsWith("-")) {
+          suffix = { part: p.toLowerCase(), meaning: getAffixMeaning(p, "suffix", glossMap[idx + 1]) };
+        } else {
+          roots.push(makeRootObj(p, idx + 1));
+        }
+      });
+    }
+
+    if (prefix || suffix || roots.length >= 2) {
+      return {
+        resolved: true,
+        fromWiktionary: true,
+        prefix,
+        roots: roots.length ? roots : [{ part: fallbackWord, meaning: "core base/root word" }],
+        suffix
+      };
+    }
+  }
+
+  // English entry exists on Wiktionary, but has no affix/compound template (simple single root word)
+  return {
+    resolved: true,
+    fromWiktionary: true,
+    prefix: null,
+    roots: [
+      {
+        part: fallbackWord,
+        meaning:
+          (CHILDRENS_DICTIONARY[fallbackWord] && CHILDRENS_DICTIONARY[fallbackWord].def) ||
+          COMMON_ROOT_WORDS[fallbackWord] ||
+          "core base/root word"
+      }
+    ],
+    suffix: null
+  };
+}
+
+function detectInflectionalSuffix(fullWord, baseWord) {
+  if (!fullWord || !baseWord || fullWord === baseWord) return null;
+  if (fullWord.endsWith("ing") && !baseWord.endsWith("ing")) return { part: "-ing", meaning: AFFIX_MEANINGS["-ing"] };
+  if (fullWord.endsWith("ed") && !baseWord.endsWith("ed")) return { part: "-ed", meaning: AFFIX_MEANINGS["-ed"] };
+  if (fullWord.endsWith("ly") && !baseWord.endsWith("ly")) return { part: "-ly", meaning: AFFIX_MEANINGS["-ly"] };
+  if (fullWord.endsWith("es") && !baseWord.endsWith("es")) return { part: "-es", meaning: AFFIX_MEANINGS["-es"] };
+  if (fullWord.endsWith("s") && !baseWord.endsWith("s")) return { part: "-s", meaning: AFFIX_MEANINGS["-s"] };
+  return null;
+}
+
+async function fetchWiktionaryMorphemes(cleanWord) {
+  if (!cleanWord || LIVE_MORPHEME_CACHE[cleanWord]) return !!LIVE_MORPHEME_CACHE[cleanWord];
+  const candidates = generateBaseCandidates(cleanWord);
+
+  for (const cand of candidates) {
+    try {
+      const url = `https://en.wiktionary.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&format=json&origin=*&titles=${encodeURIComponent(cand)}`;
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const pages = data && data.query && data.query.pages;
+      if (!pages) continue;
+      const pageObj = Object.values(pages)[0];
+      if (!pageObj || pageObj.missing !== undefined || !Array.isArray(pageObj.revisions)) continue;
+      const rev = pageObj.revisions[0];
+      const wikitext =
+        (rev && rev.slots && rev.slots.main && (rev.slots.main["*"] || rev.slots.main.content)) ||
+        (rev && rev["*"]) ||
+        "";
+      if (!wikitext) continue;
+
+      // If this entry is just a plural/inflection redirect (e.g. "triangles" -> "triangle"), try the base candidate next
+      const isInflectionStub = /\{\{\s*(?:plural of|inflection of|en-third-person|en-past|en-ing|past participle of|present participle of)\s*\|en\|/i.test(wikitext);
+      const parsed = parseWiktionaryEnglishEtymology(wikitext, cand);
+      if (parsed && (parsed.prefix || parsed.suffix || parsed.roots.length > 1 || !isInflectionStub)) {
+        const inflSuffix = detectInflectionalSuffix(cleanWord, cand);
+        if (inflSuffix && !parsed.suffix) {
+          parsed.suffix = inflSuffix;
+        }
+        LIVE_MORPHEME_CACHE[cleanWord] = parsed;
+        return true;
+      }
+    } catch (e) {}
+  }
+
+  return false;
 }
 
 async function fetchLiveDictionaryDefinition(cleanWord, contextSentence) {
@@ -2672,7 +3079,7 @@ function renderDictionaryCard(info) {
         <p class="dict-def-text">${info.def}</p>
       </div>
 
-      <div class="morpheme-section-label">Word Parts Breakdown</div>
+      <div class="morpheme-section-label">Word Parts Breakdown${info.morphemeSource ? ` • ${info.morphemeSource}` : ""}</div>
       <div class="morpheme-grid">
         <div class="morpheme-tile">
           <div style="font-size:0.68rem; font-weight:800; color:var(--muted);">PREFIX</div>
@@ -2709,12 +3116,16 @@ async function lookupDictionaryWord(rawWord) {
 
   renderDictionaryCard(info);
 
-  if (info.pendingLive) {
+  if (info.pendingLive || info.pendingMorpheme) {
     const contextSentence = getActivePassageSentenceForWord(info.word);
-    const foundLive = await fetchLiveDictionaryDefinition(info.word, contextSentence);
+    const [foundLive] = await Promise.all([
+      info.pendingLive ? fetchLiveDictionaryDefinition(info.word, contextSentence) : Promise.resolve(true),
+      info.pendingMorpheme ? fetchWiktionaryMorphemes(info.word) : Promise.resolve(false)
+    ]);
+
     const updated = analyzeWordMorphemes(info.word);
     if (updated) {
-      if (!foundLive) {
+      if (info.pendingLive && !foundLive) {
         updated.pendingLive = false;
         updated.def = contextSentence
           ? `Use the word parts below (base word "${updated.roots[0].part}") and clues from this sentence: "${contextSentence}"`
