@@ -205,7 +205,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "Why was Sam feeling gloomy at the start of the story?",
-            options: ["Heavy rain canceled outdoor recess and soccer", "He lost his umbrella on the bus", "He forgot to bring his notebook"],
+            options: [
+              "Heavy rain canceled outdoor recess and soccer",
+              "He wanted to stay inside and finish his notebook",
+              "His friends had already started playing without him"
+            ],
             answer: 0,
             explanation: "Sam sighed because rain canceled recess and he had wanted to play soccer all week.",
             strategyHint: {
@@ -216,7 +220,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What does Mia's action show about her character?",
-            options: ["She is thoughtful and tries to cheer up her friend", "She dislikes playing soccer", "She wants to leave school early"],
+            options: [
+              "She is thoughtful and tries to cheer up her friend",
+              "She is worried about getting her shoes wet in the rain",
+              "She wants to win a race before dismissal"
+            ],
             answer: 0,
             explanation: "Mia noticed Sam was gloomy and made paper boats to help him have fun.",
             strategyHint: {
@@ -227,7 +235,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "How did Sam's mood change by the end of the passage?",
-            options: ["He went from disappointed to cheerful and excited", "He stayed upset all afternoon", "He became afraid of the rain"],
+            options: [
+              "He went from disappointed to cheerful and excited",
+              "He stayed upset until his mom arrived with an umbrella",
+              "He felt nervous that his paper boat might sink"
+            ],
             answer: 0,
             explanation: "Racing the paper boats made him cheer and forget about missing soccer.",
             strategyHint: {
@@ -247,7 +259,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "Why was the dragon bookmark so important to Leo?",
-            options: ["His grandfather had given it to him", "It was needed to enter the cafeteria", "It belonged to the school librarian"],
+            options: [
+              "His grandfather had given it to him",
+              "He needed it to check out a comic book",
+              "He had just painted it during art class"
+            ],
             answer: 0,
             explanation: "The passage says it was a hand-painted bookmark from his grandfather.",
             strategyHint: {
@@ -258,7 +274,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "How did Leo solve his problem?",
-            options: ["He stayed calm and retraced his steps back to the library", "He bought a brand-new bookmark", "He asked his grandfather to paint another one"],
+            options: [
+              "He stayed calm and retraced his steps back to the library",
+              "He asked the librarian to check the lost-and-found box",
+              "He searched the cafeteria tables with his classmates"
+            ],
             answer: 0,
             explanation: "Leo calmly retraced his steps and found the bookmark under a library chair.",
             strategyHint: {
@@ -269,7 +289,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What does the phrase 'his heart sank' mean here?",
-            options: ["He suddenly felt worried and disappointed", "He had just finished running a race", "He was feeling very sleepy"],
+            options: [
+              "He suddenly felt worried and disappointed",
+              "He felt relieved after checking his backpack",
+              "He was surprised to see a red tassel"
+            ],
             answer: 0,
             explanation: "'His heart sank' is an expression showing sudden worry or sadness.",
             strategyHint: {
@@ -291,7 +315,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "Which point of view is this story told from?",
-            options: ["First-person point of view ('I')", "Third-person narrator who knows all thoughts", "Second-person instructions ('you')"],
+            options: [
+              "First-person point of view ('I')",
+              "Third-person narrator who knows every character's thoughts",
+              "Third-person narrator focusing only on Maya"
+            ],
             answer: 0,
             explanation: "The narrator uses the pronoun 'I' ('I gripped the brass lantern'), showing first-person point of view.",
             strategyHint: {
@@ -302,7 +330,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What can you infer about how Maya is feeling?",
-            options: ["She is worried and determined to wait for her brother", "She is angry that the ferry is late", "She is excited to go swimming in the fog"],
+            options: [
+              "She is worried and determined to wait for her brother",
+              "She is annoyed that the last ferry departed early",
+              "She is eager to warm up inside the waiting room"
+            ],
             answer: 0,
             explanation: "Scanning the dark water and refusing to go inside show that Maya is worried and loyal.",
             strategyHint: {
@@ -313,7 +345,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Which detail best supports the mood of suspense?",
-            options: ["Fog rolling across the harbour as dark water hides the kayak", "The warm waiting room having chairs", "The brass handle being shiny"],
+            options: [
+              "Thick grey fog hiding the dark water where the kayak should appear",
+              "Commuters hurrying up the covered walkway toward bright trams",
+              "The pier attendant offering hot tea from the waiting room"
+            ],
             answer: 0,
             explanation: "Fog, dark water, and an overdue kayak create tension and suspense.",
             strategyHint: {
@@ -333,7 +369,7 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "What figurative language is used in 'ticked like a hundred tiny heartbeats'?",
-            options: ["Simile", "Hyperbole", "Alliteration"],
+            options: ["Simile", "Metaphor", "Personification"],
             answer: 0,
             explanation: "Comparing the ticking clocks to heartbeats using the word 'like' is a simile.",
             strategyHint: {
@@ -344,7 +380,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What is the central theme of this passage?",
-            options: ["Making mistakes is a valuable part of learning a craft", "Clocks are too difficult for young people to fix", "Tools should never be shared in a workshop"],
+            options: [
+              "Making mistakes is a valuable part of learning a craft",
+              "Apprentices should only watch until they are older",
+              "Delicate pocket watches are harder to fix than wall clocks"
+            ],
             answer: 0,
             explanation: "Mr. Ho's encouragement teaches that patience and mistakes help beginners grow.",
             strategyHint: {
@@ -355,7 +395,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Why did Leo's cheeks burn red?",
-            options: ["He felt embarrassed after bending the delicate spring", "The workshop heater was broken", "He had just finished running outside"],
+            options: [
+              "He felt embarrassed after bending the delicate spring",
+              "He was frustrated that the tweezers slipped out of his hand",
+              "He felt proud that Mr. Ho trusted him with a watch"
+            ],
             answer: 0,
             explanation: "His cheeks turned red right after making a mistake in front of the master.",
             strategyHint: {
@@ -375,7 +419,7 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "Which character trait best describes Kai?",
-            options: ["Resourceful and calm", "Impatient and careless", "Shy and fearful"],
+            options: ["Resourceful and calm", "Cautious and hesitant", "Competitive and bold"],
             answer: 0,
             explanation: "Kai stayed calm, observed the wind, and invented a tool from chopsticks.",
             strategyHint: {
@@ -386,7 +430,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What is the turning point (climax) of the story?",
-            options: ["Kai hooks the loose string and frees the kite safely", "The kids walk up the stairs", "Kai buys a new kite"],
+            options: [
+              "Kai hooks the loose loop and eases the kite free safely",
+              "A sharp gust rips the kite line from Kai's wooden spool",
+              "The younger kids cheer from the doorway as it flies"
+            ],
             answer: 0,
             explanation: "Freeing the tangled kite is the decisive moment that resolves the problem.",
             strategyHint: {
@@ -397,7 +445,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Why does the author mention that the younger kids turned toward the stairs?",
-            options: ["To contrast their giving up with Kai's problem-solving", "To show it was time for dinner", "To explain how tall the building was"],
+            options: [
+              "To contrast their giving up with Kai's calm problem-solving",
+              "To show that the breeze was growing too cold to stay outside",
+              "To explain why Kai had to ask them for spare string"
+            ],
             answer: 0,
             explanation: "Contrasting their reaction highlights Kai's determination and clever thinking.",
             strategyHint: {
@@ -421,8 +473,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "What does the contrast between Clara and her brother reveal about Clara's character?",
             options: [
               "She values quiet observation that yields practical wisdom others overlook",
-              "She draws tide pools only because she wants to win an art contest",
-              "She ignores weather warnings until someone tells her what to do"
+              "She sketches tide pools mainly to prove her brother wrong",
+              "She prefers collecting coastal data over spending time with family"
             ],
             answer: 0,
             explanation: "Her brother dismissed her sketching as pointless, yet her careful observations helped her anticipate the typhoon surge.",
@@ -436,8 +488,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "Why did the author describe the tide pools as 'miniature worlds that would vanish by evening'?",
             options: [
               "To emphasize how temporary and delicate the shoreline ecosystem is",
-              "To prove that Clara was imagining things that were not really there",
-              "To show that the ocean dries up permanently every night"
+              "To show that Clara had to hurry before the cove grew too dark to draw",
+              "To suggest that the sea creatures migrated out to deep water each night"
             ],
             answer: 0,
             explanation: "The phrase highlights that low-tide pools exist only briefly before the returning tide covers them.",
@@ -451,8 +503,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "How did Clara know to move her family's dinghy before the typhoon signal was hoisted?",
             options: [
               "She read natural warning signs from how the hermit crabs behaved",
-              "The harbor master telephoned her house early in the morning",
-              "Her brother told her the storm was arriving"
+              "She noticed the sky turning dark and heard a radio warning",
+              "She saw the harbor master securing other wooden boats along the cove"
             ],
             answer: 0,
             explanation: "Clara had observed that hermit crabs abandon narrow pools hours before a storm surge.",
@@ -475,8 +527,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "What does the golden lacquer symbolize in this passage?",
             options: [
               "Resilience and pride in overcoming imperfections rather than hiding them",
-              "The high cost of buying new pottery clay",
-              "A trick to make old bowls look brand-new and unbroken"
+              "The importance of following traditional studio rules without mistakes",
+              "A careful technique for disguising cracks so no one notices them"
             ],
             answer: 0,
             explanation: "Grandmother explains that mending with gold honors the bowl's history and displays its strength.",
@@ -490,8 +542,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "How does Mei's perspective change from the beginning to the end of the scene?",
             options: [
               "She shifts from seeing the crack as total failure to valuing repair and persistence",
-              "She decides pottery is too slow and switches to painting",
-              "She blames her grandmother for breaking the bowl"
+              "She realizes she should have checked the clay for air pockets earlier",
+              "She decides that glazing takes more skill than shaping clay on the wheel"
             ],
             answer: 0,
             explanation: "Mei was about to throw the bowl away before learning to honor and mend the fracture.",
@@ -503,7 +555,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Which tone best describes the atmosphere inside the pottery studio?",
-            options: ["Reflective and encouraging", "Chaotic and competitive", "Sarcastic and hurried"],
+            options: ["Reflective and encouraging", "Suspenseful and urgent", "Formal and strict"],
             answer: 0,
             explanation: "Phrases like 'quiet hum', 'gently caught her wrist', and 'murmured' create a calm, reflective tone.",
             strategyHint: {
@@ -533,7 +585,7 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "What kind of animal is Max?",
-            options: ["A small dog", "A big cat", "A green frog"],
+            options: ["A small brown dog", "A small brown cat", "A big white dog"],
             answer: 0,
             explanation: "The story says Max is a small brown dog.",
             strategyHint: {
@@ -544,7 +596,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Why are Max's paws dirty?",
-            options: ["He runs in the mud", "He eats an apple", "He sleeps on a bed"],
+            options: ["He runs in the wet mud", "He splashes in the warm bath", "He shakes water off his towel"],
             answer: 0,
             explanation: "Max runs in the wet mud, which makes his paws dirty.",
             strategyHint: {
@@ -555,7 +607,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "How does Max feel at the end?",
-            options: ["Clean and happy", "Cold and sad", "Hungry"],
+            options: ["Clean and happy", "Wet and muddy", "Cold and tired"],
             answer: 0,
             explanation: "After his bath, Max is clean and happy.",
             strategyHint: {
@@ -583,7 +635,7 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "Where does the frog sit first?",
-            options: ["On a flat rock", "In a tree", "On a boat"],
+            options: ["On a flat rock", "On a green lily pad", "Inside the cool pond"],
             answer: 0,
             explanation: "First, the little green frog sits on a flat rock.",
             strategyHint: {
@@ -594,7 +646,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What does the frog eat for lunch?",
-            options: ["A tiny fly", "A red apple", "A slice of bread"],
+            options: ["A tiny black fly", "A small green leaf", "A drop of cool water"],
             answer: 0,
             explanation: "The frog catches a tiny black fly for lunch.",
             strategyHint: {
@@ -605,7 +657,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Where does the frog go to rest?",
-            options: ["A big green lily pad", "A dry desert", "A kitchen"],
+            options: ["A big green lily pad", "The flat rock by the pond", "The bottom of the pond"],
             answer: 0,
             explanation: "He swims to a big green lily pad to rest.",
             strategyHint: {
@@ -634,7 +686,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "What is actually stored inside a camel's hump?",
-            options: ["Fat that gives the camel energy", "Gallons of cold drinking water", "Dry desert grass"],
+            options: [
+              "Fat that gives the camel energy",
+              "Extra water saved for long desert trips",
+              "Air that helps cool the camel's body"
+            ],
             answer: 0,
             explanation: "The passage corrects a common myth and explains that a camel's hump stores fat for energy.",
             strategyHint: {
@@ -645,7 +701,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "How do camels keep blowing sand out of their eyes and noses?",
-            options: ["With long eyelashes and nostrils that can close tightly", "By hiding underwater", "By wearing thick fur boots"],
+            options: [
+              "With long eyelashes and nostrils that can close tightly",
+              "By turning their backs to the wind until the storm ends",
+              "By tucking their heads close to their humps as they walk"
+            ],
             answer: 0,
             explanation: "Thick eyelashes shield their eyes and closable nostrils block dust during sandstorms.",
             strategyHint: {
@@ -656,7 +716,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Why do camels have wide, flat feet?",
-            options: ["To spread their weight so they do not sink into soft sand", "To help them climb tall trees", "To swim faster across rivers"],
+            options: [
+              "To spread their weight so they do not sink into soft sand",
+              "To protect their legs from hot desert rocks",
+              "To help them run faster when food is scarce"
+            ],
             answer: 0,
             explanation: "Wide feet distribute a camel's weight across soft desert sand.",
             strategyHint: {
@@ -676,7 +740,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "Why do bridge engineers prefer triangles over plain squares?",
-            options: ["Triangles spread weight evenly and hold their shape without collapsing", "Triangles use fewer colors of paint", "Squares cannot be made from metal"],
+            options: [
+              "Triangles spread weight evenly and hold their shape without collapsing",
+              "Triangles are lighter and use less steel than any other shape",
+              "Squares can only be used on short wooden footbridges"
+            ],
             answer: 0,
             explanation: "A triangle spreads pushing force across all three sides, whereas a hollow square can lean and collapse.",
             strategyHint: {
@@ -687,7 +755,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What happens if you push down on a hollow square?",
-            options: ["Its sides can lean and collapse sideways", "It turns into a circle", "It grows stronger than steel"],
+            options: [
+              "Its sides can lean and collapse sideways",
+              "Its corners lock tightly and spread the weight",
+              "Its top beam bends upward toward the middle"
+            ],
             answer: 0,
             explanation: "The passage notes that pushing on a hollow square causes its sides to lean and collapse.",
             strategyHint: {
@@ -698,7 +770,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Which heading best fits the second paragraph?",
-            options: ["How Triangles Stay Strong Under Weight", "Famous Rivers Around the World", "How to Drive a Train"],
+            options: [
+              "How Triangles Stay Strong Under Weight",
+              "Why Steel Beams Are Built Over Rivers",
+              "Different Vehicles That Cross Highway Bridges"
+            ],
             answer: 0,
             explanation: "Paragraph 2 explains why triangles resist collapsing under pushing force.",
             strategyHint: {
@@ -720,7 +796,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "How do mangrove roots protect nearby coastal villages?",
-            options: ["They slow down strong typhoon waves and reduce flooding", "They block all rain from falling", "They turn ocean water into fresh drinking water for houses"],
+            options: [
+              "They slow down strong typhoon waves and reduce flooding",
+              "They absorb all the rainwater before it reaches the shore",
+              "They block harsh sea winds from blowing inland"
+            ],
             answer: 0,
             explanation: "Dense tangled roots slow down waves, reducing flooding and erosion.",
             strategyHint: {
@@ -731,7 +811,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "How are mangroves different from ordinary land trees?",
-            options: ["Their tangled roots can filter salt and grow in salty water", "They have no leaves", "They only grow on dry mountaintops"],
+            options: [
+              "Their tangled roots can filter salt and grow in salty water",
+              "Their trunks stay completely dry even during high tide",
+              "Their leaves store fresh water for nearby coastal animals"
+            ],
             answer: 0,
             explanation: "Mangroves stand on stilt-like roots that filter salt from ocean water.",
             strategyHint: {
@@ -741,8 +825,8 @@ const INITIAL_DAILY_AREAS = [
             }
           },
           {
-            stem: "Which text structure is mainly used in this paragraph?",
-            options: ["Cause and Effect", "Chronological Biography", "Step-by-Step Recipe"],
+            stem: "Which text structure is mainly used in the second paragraph?",
+            options: ["Cause and Effect", "Chronological Timeline", "Step-by-Step Instructions"],
             answer: 0,
             explanation: "The author explains how mangrove roots cause waves to slow down, resulting in less flooding.",
             strategyHint: {
@@ -762,7 +846,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "What does the length of the bee's waggle dance communicate?",
-            options: ["How far away the flowers are from the hive", "What color the flowers are", "How many bees live in the hive"],
+            options: [
+              "How far away the flowers are from the hive",
+              "Which direction the flowers are from the sun",
+              "How much sweet nectar is left in the blossoms"
+            ],
             answer: 0,
             explanation: "The length of the waggle tells other bees the distance to the food.",
             strategyHint: {
@@ -773,7 +861,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What happens immediately BEFORE the scout bee performs the waggle dance?",
-            options: ["It finds nectar-rich flowers and flies back to the hive", "It builds a new honeycomb", "It sleeps for the winter"],
+            options: [
+              "It finds nectar-rich flowers and flies back to the hive",
+              "Watching foragers fly out toward the brightest blossoms",
+              "The colony builds a fresh vertical honeycomb"
+            ],
             answer: 0,
             explanation: "First, the scout discovers flowers and returns to the hive.",
             strategyHint: {
@@ -784,7 +876,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Why is the sun important to the waggle dance?",
-            options: ["The bee uses the sun as a reference point to show direction", "The sun melts the wax", "Bees only dance when it rains"],
+            options: [
+              "The bee uses the sun as a reference point to show direction",
+              "The sun lights up the inside of the hive so bees can see",
+              "Bees use the sun's heat to warm up before flying"
+            ],
             answer: 0,
             explanation: "The angle of the dance shows direction compared to the position of the sun.",
             strategyHint: {
@@ -804,7 +900,7 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "What text feature helps a reader understand the colors on a radar map?",
-            options: ["The color key (legend)", "The author's dedication", "A table of contents"],
+            options: ["The color key (legend)", "The corner timestamp", "The radio pulse dish"],
             answer: 0,
             explanation: "The color key or legend explains what each color represents.",
             strategyHint: {
@@ -815,7 +911,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What do bright yellow and red zones on the radar map show?",
-            options: ["Heavy downpours", "Clear sunny skies", "Light snow"],
+            options: ["Heavy downpours", "Gentle morning drizzle", "Fast-moving dry winds"],
             answer: 0,
             explanation: "Yellow and red zones indicate heavy downpours.",
             strategyHint: {
@@ -826,7 +922,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "How can a reader tell which way a storm is traveling?",
-            options: ["By checking the timestamp in the corner as frames change", "By measuring the width of the screen", "By counting the clouds outside"],
+            options: [
+              "By checking the timestamp in the corner as frames change",
+              "By comparing the light green patches to the red zones",
+              "By measuring how far the radar dish sits from the clouds"
+            ],
             answer: 0,
             explanation: "Checking the timestamp shows how the storm moves over time.",
             strategyHint: {
@@ -850,8 +950,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "Why was the kingfisher a useful model for solving the bullet train problem?",
             options: [
               "Both the diving bird and the train move rapidly from a lighter medium into a denser space",
-              "Kingfishers fly faster than bullet trains",
-              "The bird's bright blue feathers made the train easier to spot in tunnels"
+              "Both the bird and the train rely on wind tunnels to increase their top speed",
+              "The kingfisher's wings helped engineers reduce noise along the sides of the train"
             ],
             answer: 0,
             explanation: "Just as a kingfisher's tapered beak slices smoothly from air into water, the beak-shaped nose sliced smoothly through compressed tunnel air.",
@@ -865,8 +965,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "Which evidence best proves the redesign offered benefits BEYOND reducing noise?",
             options: [
               "The train used 15% less electricity while traveling 10% faster",
-              "Eiji Nakatsu enjoyed watching birds on weekends",
-              "Early tunnels were built through steep mountains"
+              "Wind-tunnel tests showed the tapered nose cone fit through narrow tunnels",
+              "Chief engineer Eiji Nakatsu applied observations from birdwatching to engineering"
             ],
             answer: 0,
             explanation: "Lower energy consumption and higher speed are measurable gains beyond noise reduction.",
@@ -878,7 +978,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Which text structure best describes how this passage is organized?",
-            options: ["Problem, nature-inspired solution, and measurable results", "Chronological history of all Japanese birds", "Debate between two rival train companies"],
+            options: [
+              "Problem, nature-inspired solution, and measurable results",
+              "Comparison of different Japanese train routes over time",
+              "Debate between engineers who favored speed versus quietness"
+            ],
             answer: 0,
             explanation: "The passage introduces the sonic boom problem, explains the kingfisher-inspired nose, and reports the results.",
             strategyHint: {
@@ -900,8 +1004,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "How does chemosynthesis differ from photosynthesis?",
             options: [
               "Chemosynthesis uses chemical minerals from vent water instead of sunlight to create energy",
-              "Chemosynthesis only happens in bright shallow coral reefs",
-              "Photosynthesis relies on sulfur chimneys instead of plants"
+              "Chemosynthesis occurs only in warm shallow water where algae cannot grow",
+              "Photosynthesis depends on volcanic ridges to release nutrients into the sea"
             ],
             answer: 0,
             explanation: "In pitch-black water, bacteria convert sulfur-rich minerals into food rather than using sunlight.",
@@ -915,8 +1019,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "What role do specialized bacteria play in the hydrothermal vent ecosystem?",
             options: [
               "They form the base of the food web by turning minerals into food",
-              "They block sunlight from reaching the ocean floor",
-              "They cool down the superheated water so shrimp can freeze"
+              "They cool the superheated vent water so clams and shrimp can approach safely",
+              "They filter out hydrogen sulfide so tube worms can absorb sunlight"
             ],
             answer: 0,
             explanation: "The passage explains that bacteria produce food that sustains the entire deep-sea ecosystem.",
@@ -930,8 +1034,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "Why does the author mention surface photosynthesis in the opening sentence?",
             options: [
               "To establish a familiar rule before highlighting a surprising deep-sea exception",
-              "To argue that plants should be planted two miles underwater",
-              "To explain how shrimp swim to the surface every morning"
+              "To explain why marine biologists prefer studying sunlit coral reefs",
+              "To show that ocean algae can also survive along volcanic ridges"
             ],
             answer: 0,
             explanation: "Starting with familiar sunlight-based food webs makes the sunless vent ecosystem stand out by contrast.",
@@ -962,7 +1066,7 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "What part of the plant drinks water from the soil?",
-            options: ["The roots", "The petals", "The clouds"],
+            options: ["The roots", "The green leaves", "The tiny seed"],
             answer: 0,
             explanation: "Plant roots drink water from the soil.",
             strategyHint: {
@@ -973,7 +1077,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Where do plants get warm sunlight?",
-            options: ["On their leaves", "Under the rocks", "Inside a box"],
+            options: ["On their leaves", "Through their roots", "Inside the soil"],
             answer: 0,
             explanation: "Plants take in warm sunlight on their leaves.",
             strategyHint: {
@@ -984,7 +1088,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What does a tiny seed grow into?",
-            options: ["A strong plant", "A fish", "A rock"],
+            options: ["A strong plant", "A tall leaf", "A pile of soil"],
             answer: 0,
             explanation: "With sun, water, and soil, a seed grows into a strong plant.",
             strategyHint: {
@@ -1012,7 +1116,7 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "Why does an elephant flap its big ears?",
-            options: ["To stay cool", "To fly in the sky", "To dig a hole"],
+            options: ["To stay cool in the sun", "To hear leaves falling from trees", "To fan water onto its back"],
             answer: 0,
             explanation: "Flapping its big ears helps the elephant stay cool.",
             strategyHint: {
@@ -1023,7 +1127,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What is an elephant's long nose called?",
-            options: ["A trunk", "A tail", "A wing"],
+            options: ["A trunk", "A tusk", "A snout"],
             answer: 0,
             explanation: "An elephant's long nose is called a trunk.",
             strategyHint: {
@@ -1034,7 +1138,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What can the elephant pick from tall trees?",
-            options: ["Green leaves", "Shoes", "Shells"],
+            options: ["Green leaves", "Cool water", "Flat rocks"],
             answer: 0,
             explanation: "The elephant uses its trunk to pick green leaves.",
             strategyHint: {
@@ -1063,7 +1167,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "Using context clues, what does 'soaked' mean in this passage?",
-            options: ["Completely wet from rain", "Warm and sunny", "Hungry for lunch"],
+            options: [
+              "Completely wet from heavy rain",
+              "Chilled by a sudden breeze",
+              "Crowded under a park shelter"
+            ],
             answer: 0,
             explanation: "The contrast 'Instead of getting soaked, we stayed dry' shows that 'soaked' means very wet.",
             strategyHint: {
@@ -1074,7 +1182,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What does the suffix '-ful' mean in the word 'helpful'?",
-            options: ["Full of help", "Without any help", "Help again"],
+            options: ["Full of help", "Without any help", "Able to help again"],
             answer: 0,
             explanation: "The suffix '-ful' means 'full of' (helpful = full of help).",
             strategyHint: {
@@ -1105,7 +1213,7 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "How does the prefix 're-' change the root word 'build' in 'rebuild'?",
-            options: ["It means to build again", "It means not to build", "It means a person who builds"],
+            options: ["It means to build again", "It means to build before", "It means to build carefully"],
             answer: 0,
             explanation: "The prefix 're-' means 'again', so 'rebuild' means to build again.",
             strategyHint: {
@@ -1116,7 +1224,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Which word is a STRONGER word for 'castle' used at the end of the passage?",
-            options: ["fortress", "bucket", "shore"],
+            options: ["fortress", "sandcastle", "shelter"],
             answer: 0,
             explanation: "A 'fortress' is a strong, heavily protected castle or wall.",
             strategyHint: {
@@ -1126,8 +1234,8 @@ const INITIAL_DAILY_AREAS = [
             }
           },
           {
-            stem: "Which word in the passage is the OPPOSITE of 'giant'?",
-            options: ["tiny (not in text) — here, 'gentle' contrasts with the strong wave", "firmly", "smooth"],
+            stem: "Which word in paragraph 2 contrasts with the 'giant' wave from paragraph 1?",
+            options: ["gentle", "thick", "smooth"],
             answer: 0,
             explanation: "The passage contrasts the giant wave that knocked the wall down with the gentle evening waves.",
             strategyHint: {
@@ -1149,7 +1257,7 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "Using context clues, what does 'peaceful' mean?",
-            options: ["Quiet and calm", "Loud and crowded", "Broken and messy"],
+            options: ["Quiet and calm", "Cool and shaded", "Neat and organized"],
             answer: 0,
             explanation: "The contrast with 'noisy playground' shows that 'peaceful' means quiet and calm.",
             strategyHint: {
@@ -1160,7 +1268,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "How does the prefix 'un-' change the root word 'familiar'?",
-            options: ["It changes the meaning to 'not familiar'", "It means 'familiar again'", "It makes the word plural"],
+            options: [
+              "It changes the meaning to 'not familiar'",
+              "It changes the meaning to 'familiar again'",
+              "It changes the meaning to 'very familiar'"
+            ],
             answer: 0,
             explanation: "The prefix 'un-' means 'not' or the opposite of the root word.",
             strategyHint: {
@@ -1171,7 +1283,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Which word from the passage is a compound word made of two root words?",
-            options: ["storybook (story + book)", "glossary", "peaceful"],
+            options: ["storybook (story + book)", "glossary", "unfamiliar"],
             answer: 0,
             explanation: "'storybook' joins two complete root words: 'story' and 'book'.",
             strategyHint: {
@@ -1191,7 +1303,7 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "Which word shows a STRONGER shade of meaning than 'breeze'?",
-            options: ["gale", "whisper", "puff"],
+            options: ["gale", "draft", "puff"],
             answer: 0,
             explanation: "A gale is a very strong, fierce wind—much stronger than a gentle breeze.",
             strategyHint: {
@@ -1202,7 +1314,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Which word would appear on the SAME dictionary page between the guide words 'gadget' and 'gallery'?",
-            options: ["gale", "garden", "fabric"],
+            options: ["gale", "garden", "gaze"],
             answer: 0,
             explanation: "Alphabetically, g-a-l-e comes after g-a-d-g-e-t and before g-a-l-l-e-r-y.",
             strategyHint: {
@@ -1213,7 +1325,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What does 'sheltered' mean in 'sheltered pavilion'?",
-            options: ["Protected from bad weather or strong wind", "Flooded with rain", "Completely underground"],
+            options: [
+              "Protected from bad weather or strong wind",
+              "Built near the bottom of the hiking trail",
+              "Crowded with hikers waiting for the clouds to pass"
+            ],
             answer: 0,
             explanation: "Hikers sought a sheltered pavilion to stay protected from the fierce gale.",
             strategyHint: {
@@ -1233,7 +1349,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "In 'A strong current carried warm water northward,' what does 'current' mean?",
-            options: ["A steady flow of moving water", "Happening right now", "A dried fruit"],
+            options: [
+              "A steady flow of moving water",
+              "Happening at the present time",
+              "A glowing path on a museum screen"
+            ],
             answer: 0,
             explanation: "Words like 'ocean' and 'carried warm water' show that 'current' means a flow of water.",
             strategyHint: {
@@ -1244,7 +1364,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "In 'the current weather forecast for today,' what does 'current' mean?",
-            options: ["Happening at the present time", "A river wave", "An electric wire"],
+            options: [
+              "Happening at the present time",
+              "A warm stream moving along the coast",
+              "A signal sent from a harbor ferry"
+            ],
             answer: 0,
             explanation: "Pairing 'current' with 'for today' means happening right now.",
             strategyHint: {
@@ -1255,7 +1379,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What helps a reader pick the right meaning of a multiple-meaning word?",
-            options: ["Checking the context clues in the surrounding sentence", "Guessing the longest definition", "Always picking the first meaning in the dictionary"],
+            options: [
+              "Checking the context clues in the surrounding sentence",
+              "Choosing the meaning that appears first in a dictionary",
+              "Picking the definition that relates most closely to science"
+            ],
             answer: 0,
             explanation: "Context clues in the sentence show which meaning fits.",
             strategyHint: {
@@ -1279,8 +1407,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "Based on the Greek roots in the passage, what would a 'chronoscope' most likely be used for?",
             options: [
               "Observing or viewing very brief intervals of time",
-              "Measuring the weight of a planet",
-              "Listening to music from far away"
+              "Measuring the distance to faraway stars",
+              "Recording faint light shifts across galaxies"
             ],
             answer: 0,
             explanation: "'chron' means time and 'scop' means look/see, so a chronoscope observes time intervals.",
@@ -1294,8 +1422,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "How does the shade of meaning of 'scrutinizes' differ from 'glance'?",
             options: [
               "'Scrutinizes' means inspecting with intense, careful focus, whereas 'glance' is a quick look",
-              "'Scrutinizes' means looking away quickly",
-              "Both words have the exact same intensity"
+              "'Scrutinizes' means looking through a telescope, whereas 'glance' means using a chart",
+              "'Scrutinizes' means guessing quickly, whereas 'glance' means verifying data"
             ],
             answer: 0,
             explanation: "The contrast with 'merely glance' and the clue 'for hours, verifying tiny shifts' show intense examination.",
@@ -1307,7 +1435,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "If you wanted to check the pronunciation and Greek etymology of 'chronometer', which reference tool is best?",
-            options: ["A dictionary entry", "A street atlas", "A weather almanac"],
+            options: ["A dictionary entry", "A textbook glossary", "A thesaurus entry"],
             answer: 0,
             explanation: "Dictionaries provide pronunciation guides, parts of speech, definitions, and word origins (etymology).",
             strategyHint: {
@@ -1329,8 +1457,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "Based on context clues, what does 'connotation' mean?",
             options: [
               "The emotional feeling or attitude a word suggests beyond its literal definition",
-              "The number of syllables in a word",
-              "The alphabetical order of words in a glossary"
+              "The exact technical meaning found first in a dictionary",
+              "The way a reporter summarizes spoken quotes from a meeting"
             ],
             answer: 0,
             explanation: "The passage contrasts positive feelings ('preserved') with negative nudges ('outdated').",
@@ -1342,7 +1470,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Which word would give a NEUTRAL, objective tone to a news report about a debate?",
-            options: ["proposed", "demanded", "barked"],
+            options: ["proposed", "demanded", "insisted"],
             answer: 0,
             explanation: "'Proposed' presents an idea calmly without implying anger or aggression.",
             strategyHint: {
@@ -1355,8 +1483,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "Why might a writer intentionally choose 'outdated' instead of 'preserved'?",
             options: [
               "To persuade readers that the old building should be replaced",
-              "To prove the building was built yesterday",
-              "To praise the building's historic charm"
+              "To emphasize the historic craftsmanship of the stone market",
+              "To report the age of the building in a neutral way"
             ],
             answer: 0,
             explanation: "'Outdated' nudges the audience to view the structure as no longer useful and ready for replacement.",
@@ -1387,7 +1515,7 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "What does the word 'generous' mean here?",
-            options: ["Kind and happy to share", "Mean and angry", "Fast at running"],
+            options: ["Kind and happy to share", "Careful with her backpack", "Hungry after class"],
             answer: 0,
             explanation: "Giving an apple to a friend shows that 'generous' means happy to share.",
             strategyHint: {
@@ -1398,7 +1526,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Which word is made of two smaller words put together?",
-            options: ["backpack (back + pack)", "apple", "smile"],
+            options: ["backpack (back + pack)", "apple", "generous"],
             answer: 0,
             explanation: "'backpack' joins the two words 'back' and 'pack'.",
             strategyHint: {
@@ -1409,7 +1537,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Why did Ben need a snack?",
-            options: ["He forgot his snack at home", "He dropped it in a pond", "He gave it to a dog"],
+            options: ["He forgot his snack at home", "He already ate his apples", "He left his bag in the hallway"],
             answer: 0,
             explanation: "The text says Ben forgot his snack at home.",
             strategyHint: {
@@ -1438,7 +1566,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "What is the main idea of this passage?",
-            options: ["School gardens help students learn science, math, teamwork, and healthy habits", "Cherry tomatoes are red and round", "Playgrounds need bigger swings"],
+            options: [
+              "School gardens help students learn science, math, teamwork, and healthy habits",
+              "Bean sprouts grow taller when students measure them every morning",
+              "School gardens are mainly used to make playgrounds look greener"
+            ],
             answer: 0,
             explanation: "Both paragraphs explain the many learning and health benefits of a school garden.",
             strategyHint: {
@@ -1449,7 +1581,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What is the author's main purpose for writing this passage?",
-            options: ["To persuade schools to start a garden", "To tell a funny fictional story about a rabbit", "To give step-by-step directions for baking bread"],
+            options: [
+              "To persuade schools to start a garden",
+              "To explain step-by-step how to plant bean seeds",
+              "To compare school lunches with home-packed snacks"
+            ],
             answer: 0,
             explanation: "Listing benefits and ending with 'Every primary school should try...' shows persuasive purpose.",
             strategyHint: {
@@ -1460,7 +1596,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Which detail shows how a garden connects to math class?",
-            options: ["Measuring how tall bean sprouts grow each morning", "Pulling weeds after lunch", "Painting signs for the playground"],
+            options: [
+              "Measuring how tall bean sprouts grow each morning",
+              "Taking turns watering the soil each week",
+              "Sharing fresh cherry tomatoes at lunch"
+            ],
             answer: 0,
             explanation: "Paragraph 1 says measuring bean sprouts turns math into a hands-on adventure.",
             strategyHint: {
@@ -1480,7 +1620,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "What is this passage mostly about?",
-            options: ["How trained guide dogs help their partners navigate streets safely", "How to adopt a playful puppy", "Why train stations are noisy"],
+            options: [
+              "How trained guide dogs help their partners navigate streets safely",
+              "Why puppies need quiet places to practice walking",
+              "How crowded sidewalks and train stations are designed"
+            ],
             answer: 0,
             explanation: "Every sentence explains the training and teamwork guide dogs use to keep partners safe.",
             strategyHint: {
@@ -1491,7 +1635,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What does a guide dog do when it reaches a street corner?",
-            options: ["It stops at the curb and waits for a safe signal to cross", "It barks loudly at every car", "It runs quickly across the street"],
+            options: [
+              "It stops at the curb and waits for a safe signal to cross",
+              "It listens for bicycles before pulling forward quickly",
+              "It leads its partner around the block to avoid traffic"
+            ],
             answer: 0,
             explanation: "Paragraph 2 explains that the dog stops neatly at the curb and waits.",
             strategyHint: {
@@ -1502,7 +1650,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Why is the sturdy harness helpful to the dog's partner?",
-            options: ["It lets the partner feel when the dog turns or stops", "It carries heavy groceries", "It keeps the dog warm in snow"],
+            options: [
+              "It lets the partner feel when the dog turns or stops",
+              "It helps the dog stay calm in noisy train stations",
+              "It signals to bicycles that the dog is crossing the road"
+            ],
             answer: 0,
             explanation: "Paragraph 1 says the harness handle lets the partner feel every turn and stop.",
             strategyHint: {
@@ -1524,7 +1676,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "What is the author's main purpose for writing this passage?",
-            options: ["To persuade schools to plant rooftop gardens", "To entertain readers with a fictional story about bees", "To warn students never to go onto roofs"],
+            options: [
+              "To persuade schools to plant rooftop gardens",
+              "To explain how air-conditioning cools tall buildings",
+              "To describe which herbs grow best in summer sunshine"
+            ],
             answer: 0,
             explanation: "Listing benefits and concluding 'Every city school should consider...' is persuasive.",
             strategyHint: {
@@ -1535,7 +1691,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Which sentence best summarizes the main idea?",
-            options: ["Rooftop gardens cool buildings, help wildlife, and provide fresh food", "Tomatoes only grow on tall buildings", "Concrete is gray"],
+            options: [
+              "Rooftop gardens cool buildings, help wildlife, and provide fresh food",
+              "Concrete rooftops absorb summer sunshine throughout the day",
+              "City schools should grow more vegetables for their cafeterias"
+            ],
             answer: 0,
             explanation: "The passage focuses on three benefits of turning city roofs into gardens.",
             strategyHint: {
@@ -1546,7 +1706,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "What is the author's perspective on empty concrete rooftops?",
-            options: ["They are wasted heat-trapping spaces that can be put to better use", "They are the best places to park buses", "They should never be changed"],
+            options: [
+              "They are wasted heat-trapping spaces that can be put to better use",
+              "They are necessary for keeping city buildings sturdy",
+              "They are too high above traffic for plants to survive"
+            ],
             answer: 0,
             explanation: "The author contrasts heat-trapping gray concrete with thriving green gardens.",
             strategyHint: {
@@ -1566,7 +1730,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "What is the main idea of this paragraph?",
-            options: ["Sea otters use clever habits to stay together while sleeping", "Kelp is a type of warm wool", "Ocean waves stop moving at night"],
+            options: [
+              "Sea otters use clever habits to stay together while sleeping",
+              "Giant kelp grows tightly anchored to the rocky ocean floor",
+              "Sea otters live in colder Pacific waters than most seals"
+            ],
             answer: 0,
             explanation: "Every sentence explains how otters keep from drifting apart while asleep.",
             strategyHint: {
@@ -1577,7 +1745,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Why do sea otters wrap themselves in kelp?",
-            options: ["To keep from drifting away in the waves", "To hide from birds", "To catch crabs"],
+            options: [
+              "To keep from drifting away in rolling waves and tides",
+              "To stay warm in the chilly coastal waters overnight",
+              "To stay hidden from predators swimming near the seabed"
+            ],
             answer: 0,
             explanation: "Wrapping in kelp anchors the otters so waves do not carry them apart.",
             strategyHint: {
@@ -1588,7 +1760,11 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "Which detail supports the idea that otters work as a team?",
-            options: ["They hold paws with a partner while floating", "They live in cold water", "They have thick fur"],
+            options: [
+              "They hold paws with a partner while floating on their backs",
+              "They spend almost their entire lives in coastal Pacific waters",
+              "They wrap themselves in long strands of giant kelp"
+            ],
             answer: 0,
             explanation: "Holding paws with a partner shows cooperative teamwork.",
             strategyHint: {
@@ -1612,23 +1788,23 @@ const INITIAL_DAILY_AREAS = [
             stem: "Why does the author include the building managers' concern about tourists?",
             options: [
               "To acknowledge a counterargument before showing strong evidence that supports 'Lights Out'",
-              "To prove that tourism is more important than wildlife",
-              "To explain how skyscrapers are cleaned at night"
+              "To show that city skylines depend on empty-office lights for safety",
+              "To argue that tourism revenue should be weighed equally with conservation"
             ],
             answer: 0,
             explanation: "Addressing an opposing concern and answering it with data ('80% drop' and energy savings) strengthens the author's argument.",
             strategyHint: {
               strategy: "Questioning",
-              text: "Ask: why would a writer mention the opposite point of view right before introducing the word 'However'?",
-              textZh: "策略提示——提问：问问自己，作者为什么要在“However”之前先提到相反的担忧？"
+              text: "Ask: why would a writer mention the opposite point of view right before introducing the word 'Yet'?",
+              textZh: "策略提示——提问：问问自己，作者为什么要在“Yet”之前先提到相反的担忧？"
             }
           },
           {
             stem: "Which statement best synthesizes the central claim of this passage?",
             options: [
               "Dimming unnecessary skyscraper lights during migration protects birds and saves energy",
-              "Songbirds should migrate during the daytime instead of at night",
-              "Glass buildings should no longer be built in cities"
+              "Migrating songbirds need brighter star patterns to navigate coastal cities",
+              "Commercial buildings should turn off all interior lights throughout the year"
             ],
             answer: 0,
             explanation: "The passage argues that dimming decorative lights during migration cuts collisions dramatically and lowers power costs.",
@@ -1642,8 +1818,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "What evidence makes the 'Lights Out' campaign appealing even to people focused on budgets?",
             options: [
               "Participating cities save millions of dollars in electricity bills",
-              "Songbirds use Earth's magnetic field",
-              "Migration happens twice a year"
+              "Turning off lights reduces bird collisions by up to eighty percent",
+              "Peak migration lasts only a few weeks each spring and autumn"
             ],
             answer: 0,
             explanation: "Saving millions in electricity costs provides a financial incentive alongside conservation.",
@@ -1666,8 +1842,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "What is the main idea of this passage?",
             options: [
               "Compact, densely planted native 'pocket forests' grow quickly and deliver major urban benefits",
-              "Tennis courts should all be turned into lawns",
-              "Trees cannot grow unless they have hundreds of acres of open space"
+              "Traditional city parks require too much mowing and chemical fertilizer",
+              "Native saplings grow faster when spaced widely across open lawns"
             ],
             answer: 0,
             explanation: "Every sentence explains how small, tightly planted native forests grow rapidly and enrich city environments.",
@@ -1681,8 +1857,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "Why does planting saplings tightly together actually speed up their growth?",
             options: [
               "They compete upward for sunlight while shading the soil to keep moisture in",
-              "Tightly packed trees do not need any water or soil",
-              "They stop birds from landing on the branches"
+              "Their roots connect to nearby concrete strips to absorb rainwater",
+              "Close spacing prevents birds and pollinators from disturbing young leaves"
             ],
             answer: 0,
             explanation: "Upward competition for light and reduced soil evaporation accelerate growth.",
@@ -1696,8 +1872,8 @@ const INITIAL_DAILY_AREAS = [
             stem: "Why did the author compare the size of a pocket forest to a tennis court?",
             options: [
               "To help readers visualize how surprisingly small a thriving forest can be",
-              "To suggest that forests should only be planted next to sports clubs",
-              "To show that grass lawns are larger than wilderness"
+              "To suggest replacing neighborhood sports courts with native woodland",
+              "To prove that pocket forests are larger than most city parks"
             ],
             answer: 0,
             explanation: "A familiar everyday size reference makes the concept of a miniature forest immediately clear.",
@@ -1728,7 +1904,11 @@ const INITIAL_DAILY_AREAS = [
         questions: [
           {
             stem: "What is this passage mostly about?",
-            options: ["How and when to brush your teeth", "How to cook breakfast", "Where to buy a bed"],
+            options: [
+              "How and when to brush your teeth",
+              "What to eat for breakfast every morning",
+              "Why bedtime routines help you sleep"
+            ],
             answer: 0,
             explanation: "Every sentence gives simple advice about brushing your teeth.",
             strategyHint: {
@@ -1739,7 +1919,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "How many times a day should you brush?",
-            options: ["Two times (morning and night)", "Zero times", "Ten times"],
+            options: ["Two times (morning and night)", "One time before bed", "Three times after every meal"],
             answer: 0,
             explanation: "The passage tells you to brush in the morning and again at night.",
             strategyHint: {
@@ -1750,7 +1930,7 @@ const INITIAL_DAILY_AREAS = [
           },
           {
             stem: "How long should you brush each time?",
-            options: ["Two minutes", "Two hours", "Ten seconds"],
+            options: ["Two minutes", "Five minutes", "Ten minutes"],
             answer: 0,
             explanation: "You should brush gently for two minutes each time.",
             strategyHint: {
