@@ -5,18 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ReadQuest Studio — Grade 4 MAP Reading &amp; Book Hook Hub</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <link rel="stylesheet" href="styles.css?v=27" />
+  <link rel="stylesheet" href="styles.css?v=28" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- ===================================================================
-         1. SIGN-IN GATEWAY
-         =================================================================== -->
+    <!-- Sign-In Gateway -->
     <div id="signin-gateway" class="gateway-wrap">
       <div class="gateway-banner">
         <div>
           <h1>📚 ReadQuest Studio</h1>
           <p>Grade 4 MAP Reading 2–5 AERO Practice, Vocabulary Detective &amp; Class Reading Wall</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="pill blue">Classes 4W (23) &amp; 4S (24)</span>
+          <span class="pill green">iPad Classroom Ready</span>
         </div>
       </div>
 
@@ -78,9 +80,7 @@
       </div>
     </div>
 
-    <!-- ===================================================================
-         2. ACTIVE WORKSPACE
-         =================================================================== -->
+    <!-- Active Workspace -->
     <div id="active-workspace" class="hidden">
       <header class="topbar">
         <div class="topbar-main">
@@ -110,10 +110,10 @@
         <div id="band-selector-group" class="control-group">
           <span class="control-label">🎯 Learner Band:</span>
           <select id="band-select" onchange="changeBand(this.value)">
-            <option value="eal-foundation">Lvl 1 • Foundation / Severely EAL (BR–185 RIT)</option>
-            <option value="approaching-g4">Lvl 2 • Approaching Grade 4 (186–196 RIT)</option>
-            <option value="core-g4" selected>Lvl 3 • On-Level Grade 4 (197–209 RIT)</option>
-            <option value="stretch-g4">Lvl 4 • Stretch Grade 4/5 (210–227+ RIT)</option>
+            <option value="eal-foundation">Lvl 1 • Foundation / EAL (≤ 185 RIT)</option>
+            <option value="approaching-g4">Lvl 2 • Approaching G4 (186–196 RIT)</option>
+            <option value="core-g4" selected>Lvl 3 • On-Level G4 (197–209 RIT)</option>
+            <option value="stretch-g4">Lvl 4 • Stretch G4/5 (210+ RIT)</option>
           </select>
         </div>
 
@@ -137,7 +137,6 @@
         <button id="tab-btn-teacher" class="tab-btn hidden" data-tab="teacher" onclick="switchTab('teacher')">📊 Teacher Analytics &amp; Roster</button>
       </nav>
 
-      <!-- TAB 1: TODAY'S READING PLAN -->
       <section id="tab-hub" class="tab-panel">
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
@@ -162,7 +161,6 @@
         </div>
       </section>
 
-      <!-- TAB 2: ACTIVE PASSAGE & DICTIONARY -->
       <section id="tab-lab" class="tab-panel hidden">
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -184,7 +182,7 @@
           <div id="eal-anchor-panel" class="eal-anchor-box hidden"></div>
           <div id="passage-container" class="passage-box"></div>
           <p style="margin:4px 0 0; font-size:0.83rem; color:var(--muted);">
-            💡 Tap any word in the passage to inspect its kid-friendly definition, prefix, root words (including 2-root compound words), and suffix.
+            💡 Tap any word in the passage to inspect its kid-friendly definition, prefix, root words, and suffix.
           </p>
         </div>
 
@@ -210,7 +208,7 @@
               Tap any word above or type a word below to inspect its dictionary definition, prefix, root words, and suffix.
             </p>
             <div style="display:flex; gap:8px;">
-              <input id="dict-search-input" type="text" placeholder="e.g. promised, storybooks, unfamiliar..." style="flex:1;" onkeydown="if(event.key==='Enter') lookupDictionaryWord(this.value)" />
+              <input id="dict-search-input" type="text" placeholder="e.g. scarce, wide, dismissal..." style="flex:1;" onkeydown="if(event.key==='Enter') lookupDictionaryWord(this.value)" />
               <button class="btn btn-primary btn-sm" onclick="lookupDictionaryWord(document.getElementById('dict-search-input').value)">Look Up</button>
             </div>
             <div id="dict-quick-chips" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"></div>
@@ -219,7 +217,6 @@
         </div>
       </section>
 
-      <!-- TAB 3: READING LOG & CLASS WALL -->
       <section id="tab-log" class="tab-panel hidden">
         <div class="grid-2">
           <div class="card">
@@ -263,7 +260,6 @@
         </div>
       </section>
 
-      <!-- TAB 4: TEACHER ANALYTICS -->
       <section id="tab-teacher" class="tab-panel hidden">
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
@@ -273,7 +269,7 @@
                 Classes <strong>4W</strong> (23) &amp; <strong>4S</strong> (24) • Tap column headers to sort or use filters below.
               </p>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button id="btn-test-ready-mode" class="toggle-chip" onclick="toggleTestReadyMode()">📝 Test-Ready Mode (No Emoji Clues): OFF</button>
               <button class="btn btn-secondary btn-sm" onclick="window.print()">🖨️ Print QR Cards</button>
               <button class="btn btn-secondary btn-sm" onclick="resetDemoState()">🔄 Reset Demo Progress</button>
@@ -298,11 +294,11 @@
             <div>
               <label for="filter-band-select" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">🎯 Reading Band</label>
               <select id="filter-band-select" style="width:100%;" onchange="updateTeacherFilter('band', this.value)">
-                <option value="ALL">All 4 Bands</option>
-                <option value="eal-foundation">Lvl 1 • Foundation / EAL (BR–185)</option>
-                <option value="approaching-g4">Lvl 2 • Approaching G4 (186–196)</option>
-                <option value="core-g4">Lvl 3 • On-Level G4 (197–209)</option>
-                <option value="stretch-g4">Lvl 4 • Stretch G4/5 (210–227+)</option>
+                <option value="ALL">All Bands</option>
+                <option value="eal-foundation">Lvl 1 • Foundation / EAL</option>
+                <option value="approaching-g4">Lvl 2 • Approaching G4</option>
+                <option value="core-g4">Lvl 3 • On-Level G4</option>
+                <option value="stretch-g4">Lvl 4 • Stretch G4</option>
               </select>
             </div>
             <div>
@@ -360,17 +356,17 @@
           <div class="card">
             <h3 style="margin:0 0 6px;">🤖 Automatic Adaptive Passage Engine</h3>
             <p style="margin:0 0 12px; color:var(--muted); font-size:0.88rem;">
-              <strong>Zero teacher prep required.</strong> Whenever any student finishes all unread passages in a strand, ReadQuest automatically generates a brand-new, unseen passage and 3 MAP AERO questions (with 95% Process Strategy Hints) matched to their level.
+              Generates unseen passages and 3 MAP AERO questions on demand across all 4 reading bands.
             </p>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
-              <span class="pill green">🤖 Auto-Generator: Active (Never Runs Out)</span>
-              <span id="pool-count-pill" class="pill blue">Pool: Passages (4 Tiers)</span>
+              <span class="pill green">🤖 Auto-Generator: Active</span>
+              <span id="pool-count-pill" class="pill blue">Pool: 4 Tiers</span>
               <span id="auto-gen-count-pill" class="pill purple">Auto-Generated: 0</span>
             </div>
 
             <details style="border-top:1px solid var(--border); padding-top:12px;">
               <summary style="cursor:pointer; font-weight:700; font-size:0.9rem; color:var(--muted);">
-                ➕ Optional: Add a Specific Custom Passage (Only if you want to)
+                ➕ Optional: Add a Specific Custom Passage
               </summary>
               <div style="margin-top:10px;">
                 <div class="grid-2" style="gap:8px; margin-bottom:8px;">
@@ -381,10 +377,10 @@
                     <option value="main-idea">Main Idea &amp; Author's Purpose</option>
                   </select>
                   <select id="custom-level-select">
-                    <option value="foundation">Lvl 1 • Foundation / Severely EAL (BR–185)</option>
-                    <option value="approaching">Lvl 2 • Approaching Grade 4 (186–196)</option>
-                    <option value="standard" selected>Lvl 3 • On-Level Grade 4 (197–209)</option>
-                    <option value="stretch">Lvl 4 • Stretch Grade 4/5 (210–227+)</option>
+                    <option value="foundation">Lvl 1 • Foundation / EAL</option>
+                    <option value="approaching">Lvl 2 • Approaching G4</option>
+                    <option value="standard" selected>Lvl 3 • On-Level G4</option>
+                    <option value="stretch">Lvl 4 • Stretch G4/5</option>
                   </select>
                 </div>
                 <input id="custom-passage-title" type="text" placeholder="Passage Title" style="width:100%; margin-bottom:8px;" />
@@ -411,9 +407,7 @@
       </section>
     </div>
 
-    <!-- ===================================================================
-         3. WORD GAMES ARCADE PAGE
-         =================================================================== -->
+    <!-- Word Games Arcade -->
     <div id="word-games-page" class="hidden">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
@@ -519,7 +513,7 @@
     <button id="fab-word-games" class="fab-games locked hidden" onclick="handleArcadeTrigger()">🔒 Word Games</button>
   </div>
 
-  <script src="data.js?v=27"></script>
-  <script src="app.js?v=27"></script>
+  <script src="data.js?v=28"></script>
+  <script src="app.js?v=28"></script>
 </body>
 </html>
