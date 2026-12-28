@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ReadQuest Studio — Grade 4 MAP Reading &amp; Book Hook Hub</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=21" />
 </head>
 <body>
   <div class="app-shell">
@@ -275,7 +275,7 @@
                 Classes <strong>4W</strong> (23) &amp; <strong>4S</strong> (24) • Tap column headers to sort or use filters below.
               </p>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button id="btn-test-ready-mode" class="toggle-chip" onclick="toggleTestReadyMode()">📝 Test-Ready Mode (No Emoji Clues): OFF</button>
               <button class="btn btn-secondary btn-sm" onclick="window.print()">🖨️ Print QR Cards</button>
               <button class="btn btn-secondary btn-sm" onclick="resetDemoState()">🔄 Reset Demo Progress</button>
@@ -301,7 +301,7 @@
               <label for="filter-band-select" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">🎯 Reading Band</label>
               <select id="filter-band-select" style="width:100%;" onchange="updateTeacherFilter('band', this.value)">
                 <option value="ALL">All Bands (4 Levels)</option>
-                <option value="eal-foundation">Lvl 1 • Foundation / EAL (≤185)</option>
+                <option value="eal-foundation">Lvl 1 • Foundation / EAL (BR–185)</option>
                 <option value="approaching-g4">Lvl 2 • Approaching G4 (186–196)</option>
                 <option value="core-g4">Lvl 3 • On-Level G4 (197–209)</option>
                 <option value="stretch-g4">Lvl 4 • Stretch G4/5 (210+)</option>
@@ -362,7 +362,7 @@
           <div class="card">
             <h3 style="margin:0 0 6px;">🤖 Automatic Adaptive Passage Engine</h3>
             <p style="margin:0 0 12px; color:var(--muted); font-size:0.88rem;">
-              <strong>Zero teacher prep required.</strong> Whenever any student finishes all unread passages in a strand, ReadQuest automatically generates a brand-new, unseen passage and 3 MAP AERO questions (with 95% Process Strategy Hints) matched to their level and promotes students automatically when they master a band.
+              <strong>Zero teacher prep required.</strong> Whenever any student finishes all unread passages in a strand, ReadQuest automatically generates a brand-new, unseen passage and 3 MAP AERO questions (with 95% Process Strategy Hints) matched to their level.
             </p>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
               <span class="pill green">🤖 Auto-Generator: Active (Never Runs Out)</span>
@@ -383,7 +383,7 @@
                     <option value="main-idea">Main Idea &amp; Author's Purpose</option>
                   </select>
                   <select id="custom-level-select">
-                    <option value="foundation">Lvl 1 • Foundation / EAL (≤185)</option>
+                    <option value="foundation">Lvl 1 • Foundation / EAL (BR–185)</option>
                     <option value="approaching">Lvl 2 • Approaching G4 (186–196)</option>
                     <option value="standard" selected>Lvl 3 • On-Level G4 (197–209)</option>
                     <option value="stretch">Lvl 4 • Stretch G4/5 (210+)</option>
@@ -521,7 +521,7 @@
     <button id="fab-word-games" class="fab-games locked hidden" onclick="handleArcadeTrigger()">🔒 Word Games</button>
   </div>
 
-  <script src="data.js?v=19"></script>
-  <script src="app.js?v=19"></script>
+  <script src="data.js?v=21"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>
