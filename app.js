@@ -445,6 +445,7 @@ function signInAsStudent(studentId) {
   state.dyslexiaMode = !!stu.dyslexiaMode;
   state.l1 = stu.l1 || "zh";
   state.activeTab = "hub";
+  state.activeQuest = null;
   state.gamesPageOpen = false;
   state.navHistory = [];
   state.navForwardHistory = [];
@@ -478,6 +479,7 @@ function signInAsTeacher(passcode) {
 function signOutUser() {
   stopReadAloud();
   state.role = null;
+  state.activeQuest = null;
   state.gamesPageOpen = false;
   state.navHistory = [];
   state.navForwardHistory = [];
@@ -564,7 +566,9 @@ function switchTab(tabName, skipHistory) {
    6. ACCESSIBILITY, BAND & GRADUAL RELEASE CONTROLS
    ===================================================================== */
 function changeBand(newBand) {
+  stopReadAloud();
   state.band = newBand;
+  state.activeQuest = null;
   if (newBand === "eal-foundation") {
     state.ealMode = true;
     state.visualCluesOn = true;
@@ -1361,33 +1365,11 @@ function changeQuestion(delta) {
       updateStudentArcadeUnlock(stu);
       stu.readingMinutes = (stu.readingMinutes || 15) + 5;
 
-      // Automatic Mastery Level-Up across all 4 reading bands
+      // Teacher-controlled level-ups: celebrate strong streaks without silently jumping students up a band
       if (stu.band !== "stretch-g4") {
         const acc = stu.questionsAnswered > 0 ? stu.questionsCorrect / stu.questionsAnswered : 0;
-        const seenAfter = new Set(stu.seenPassageTitles || []);
-        const allBandStrandsDone = state.dailyAreas.every((area) => {
-          const pool = getStudentAreaPool(area, stu.band);
-          return pool.every((item) => seenAfter.has(item.title));
-        });
-        const hitMasteryStreak = stu.hintlessStreak >= 3 && acc >= 0.85;
-
-        if (allBandStrandsDone || hitMasteryStreak) {
-          const bandOrder = ["eal-foundation", "approaching-g4", "core-g4", "stretch-g4"];
-          const bandNames = {
-            "approaching-g4": "Level 2 — Approaching Grade 4",
-            "core-g4": "Level 3 — On-Level Grade 4",
-            "stretch-g4": "Level 4 — Stretch Grade 4/5"
-          };
-          const curIdx = bandOrder.indexOf(stu.band);
-          const nextBand = bandOrder[Math.min(bandOrder.length - 1, curIdx + 1)];
-          const nextLabel = bandNames[nextBand] || nextBand;
-          stu.band = nextBand;
-          state.band = nextBand;
-          state.visualCluesOn = false;
-          stu.completedActivities = (stu.completedActivities || []).filter((id) => id === "daily-reading-log");
-          state.levelUpBannerMsg = allBandStrandsDone
-            ? `🚀 Level Up! You completed every passage in your band and unlocked ${nextLabel} passages!`
-            : `🔥 Mastery Level Up! Your ${stu.hintlessStreak}-passage Hintless Streak unlocked ${nextLabel} passages!`;
+        if (stu.hintlessStreak >= 3 && acc >= 0.85) {
+          state.levelUpBannerMsg = `🌟 Amazing focus! You hit a ${stu.hintlessStreak}-passage Hintless Streak—your teacher can check your progress for the next level!`;
         }
       }
     }
@@ -1806,12 +1788,12 @@ function renderTeacherDashboard() {
     tbody.innerHTML = rows
       .map((s) => {
         const hStreak = s.hintlessStreak || 0;
-        const isStretchCandidate = (s.band === "approaching-g4" || s.band === "core-g4") && hStreak >= 3;
+        const isStretchCandidate = s.band !== "stretch-g4" && hStreak >= 3;
         const streakCell =
           hStreak > 0
             ? `<span class="pill ${isStretchCandidate ? "green" : "purple"}" title="${
                 isStretchCandidate
-                  ? "Strong hintless streak — consider promoting up one reading level"
+                  ? "Strong hintless streak — teacher can click ⬆️ to promote up one reading level"
                   : "Consecutive passages solved 3/3 on first attempt with 0 hints"
               }" style="font-size:0.78rem;">🔥 ${hStreak}${isStretchCandidate ? " ⬆️" : ""}</span>`
             : `<span style="color:var(--muted);">0</span>`;
@@ -3435,14 +3417,6 @@ function closeWordGamesPage() {
   document.getElementById("active-workspace").classList.remove("hidden");
   updateBackButtonVisibility();
   saveState();
-  scrollToTopNow();
-}
-
-function closeWordGamesPage() {
-  state.gamesPageOpen = false;
-  document.getElementById("word-games-page").classList.add("hidden");
-  document.getElementById("active-workspace").classList.remove("hidden");
-  updateBackButtonVisibility();
   scrollToTopNow();
 }
 
