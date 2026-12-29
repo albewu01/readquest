@@ -861,6 +861,10 @@ function openDailyActivity(areaId) {
   state.passageGateNotice = "";
   state.hintRevealedForCurrent = false;
   state.highlightEvidence = false;
+  const dictBox = document.getElementById("dict-result-box");
+  if (dictBox) dictBox.innerHTML = "";
+  const dictInput = document.getElementById("dict-search-input");
+  if (dictInput) dictInput.value = "";
   switchTab("lab");
 }
 
@@ -1120,6 +1124,29 @@ function stopReadAloud() {
   updateReadAloudUI();
 }
 
+function pronounceWord(word) {
+  if (!word || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(word);
+  utter.rate = state.band === "eal-foundation" ? 0.78 : 0.88;
+  window.speechSynthesis.speak(utter);
+}
+
+function readActiveQuestionAloud() {
+  if (!state.activeQuest || !state.activeQuest.passage || !("speechSynthesis" in window)) return;
+  const q = state.activeQuest.passage.questions[state.currentQuestionIdx];
+  if (!q) return;
+  stopReadAloud();
+  const letters = ["A", "B", "C", "D"];
+  const choicesText = (q.options || [])
+    .map((opt, idx) => `Option ${letters[idx]}: ${opt}`)
+    .join(". ");
+  const fullText = `${q.stem}. ${choicesText}`;
+  const utter = new SpeechSynthesisUtterance(fullText);
+  utter.rate = state.band === "eal-foundation" ? 0.82 : 0.92;
+  window.speechSynthesis.speak(utter);
+}
+
 function toggleEvidenceHighlight() {
   state.highlightEvidence = !state.highlightEvidence;
   renderLab();
@@ -1172,7 +1199,22 @@ function renderActiveQuestion() {
   if (!q) return;
 
   document.getElementById("question-counter").textContent = `Question ${state.currentQuestionIdx + 1} of ${p.questions.length}`;
-  document.getElementById("question-stem").textContent = q.stem;
+  const stemEl = document.getElementById("question-stem");
+  if (stemEl) {
+    const stemTokens = (q.stem || "").split(/(\s+)/);
+    const clickableStem = stemTokens
+      .map((tok) => {
+        if (/^\s+$/.test(tok)) return tok;
+        const clean = tok.toLowerCase().replace(/[^a-z]/g, "");
+        if (!clean) return tok;
+        return `<span class="word-token" title="Tap to look up '${clean}'" onclick="lookupDictionaryWord('${clean}')">${tok}</span>`;
+      })
+      .join("");
+    stemEl.innerHTML = `<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+      <span style="flex:1;">${clickableStem}</span>
+      <button class="btn btn-secondary btn-sm" style="flex-shrink:0;" onclick="readActiveQuestionAloud()" aria-label="Read question aloud">🔊 Read Question</button>
+    </div>`;
+  }
 
   const hintObj = getQuestionStrategyHint(q, state.activeQuest.strand);
   const qKey = getCurrentQuestionKey();
@@ -1228,9 +1270,18 @@ function renderActiveQuestion() {
         if (idx === q.answer && state.selectedOptionIdx === q.answer) cls += " correct";
         else if (idx === state.selectedOptionIdx && idx !== q.answer) cls += " wrong";
       }
+      const clickableOpt = (opt || "")
+        .split(/(\s+)/)
+        .map((tok) => {
+          if (/^\s+$/.test(tok)) return tok;
+          const clean = tok.toLowerCase().replace(/[^a-z]/g, "");
+          if (!clean) return tok;
+          return `<span class="word-token" title="Tap to look up '${clean}'" onclick="event.stopPropagation(); lookupDictionaryWord('${clean}')">${tok}</span>`;
+        })
+        .join("");
       return `<button class="${cls}" ${state.questionAnswered ? "disabled" : ""} onclick="submitOptionAnswer(${idx})">
         <span class="pill blue">${letters[idx]}</span>
-        <span>${opt}</span>
+        <span>${clickableOpt}</span>
       </button>`;
     })
     .join("");
