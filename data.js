@@ -2171,6 +2171,8 @@ const CHILDRENS_DICTIONARY = {
   tiny: { pos: "adjective", def: "Extremely small in size." },
   vast: { pos: "adjective", def: "Extremely large, wide, or stretching very far." },
   // Auto-Adaptive Passage Engine vocabulary (Foundation, Approaching, On-Level & Stretch)
+  launch: { pos: "verb", def: "To send something into the air or water, or to start something new (like a boat, rocket, or project)." },
+  launched: { pos: "verb", def: "Sent something into the air or water, or started something new." },
   kite: { pos: "noun", def: "A light frame covered with paper or cloth that flies in the wind on a long string." },
   bush: { pos: "noun", def: "A low, leafy woody plant with many branches growing close to the ground." },
   flashlight: { pos: "noun", def: "A small hand-held electric light that runs on batteries.", prefix: null, roots: [{ part: "flash", meaning: "a sudden burst of light" }, { part: "light", meaning: "brightness that lets us see" }], suffix: null },
@@ -3228,10 +3230,13 @@ function renderDictionaryCard(info) {
 
   box.innerHTML = `
     <div style="border:1.5px solid var(--border); border-radius:14px; padding:14px; background:#ffffff;">
-      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
-        <strong style="font-size:1.35rem; color:#0f172a;">${info.word}</strong>
-        <span class="pill blue">${info.pos}</span>
-        <span class="pill ${info.verified ? "green" : "amber"}">${badgeText}</span>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:1.35rem; color:#0f172a;">${info.word}</strong>
+          <span class="pill blue">${info.pos}</span>
+          <span class="pill ${info.verified ? "green" : "amber"}">${badgeText}</span>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="pronounceWord('${info.word}')" aria-label="Pronounce ${info.word}">🔊 Pronounce</button>
       </div>
 
       <div class="dict-def-box">
