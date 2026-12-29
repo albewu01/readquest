@@ -92,7 +92,6 @@ function applyCloudStudentProgress(remoteStu) {
   if (!localStu) return;
   ensureStudentSafeguardFields(localStu);
 
-  // Merge arrays & counters safely so progress from any iPad is preserved
   localStu.band = remoteStu.band || localStu.band;
   if (typeof remoteStu.ealMode === "boolean") localStu.ealMode = remoteStu.ealMode;
   if (typeof remoteStu.dyslexiaMode === "boolean") localStu.dyslexiaMode = remoteStu.dyslexiaMode;
@@ -169,7 +168,6 @@ async function pullCloudData(studentId) {
       state.wallLogs = merged;
     }
 
-    // Keep current student's active band in sync if promoted/adjusted on another device
     if (state.role === "student") {
       const cur = getCurrentStudent();
       if (cur) state.band = cur.band;
@@ -222,7 +220,6 @@ function loadInitialState() {
     const freshIds = freshRoster.map((s) => s.id).join(",");
     const savedIds = saved && Array.isArray(saved.roster) ? saved.roster.map((s) => s.id).join(",") : "";
     if (saved && savedIds === freshIds && Array.isArray(saved.dailyAreas)) {
-      // Sync expanded passage texts & 4-tier passage arrays from INITIAL_DAILY_AREAS without losing progress
       saved.dailyAreas.forEach((area) => {
         const defArea = INITIAL_DAILY_AREAS.find((a) => a.areaId === area.areaId);
         if (!defArea) return;
@@ -1382,7 +1379,6 @@ function changeQuestion(delta) {
   const nextIdx = state.currentQuestionIdx + delta;
   if (nextIdx < 0) return;
 
-  // Prevent accidentally skipping an unanswered question when moving forward
   if (delta > 0 && nextIdx < p.questions.length) {
     const scores = Array.isArray(state.currentAttemptCorrect) ? state.currentAttemptCorrect : [];
     if (!state.questionAnswered && scores[state.currentQuestionIdx] === null) {
@@ -1442,7 +1438,6 @@ function changeQuestion(delta) {
       updateStudentArcadeUnlock(stu);
       stu.readingMinutes = (stu.readingMinutes || 15) + 5;
 
-      // Teacher-controlled level-ups: celebrate strong streaks without silently jumping students up a band
       if (stu.band !== "stretch-g4") {
         const acc = stu.questionsAnswered > 0 ? stu.questionsCorrect / stu.questionsAnswered : 0;
         if (stu.hintlessStreak >= 3 && acc >= 0.85) {
@@ -1765,7 +1760,6 @@ function renderTeacherDashboard() {
       ? "📝 Test-Ready Mode (No Emoji Clues): ON"
       : "📝 Test-Ready Mode (No Emoji Clues): OFF";
 
-    // Inject Cloud Sync button & status pill into the Teacher toolbar (no index.html edit needed)
     if (!document.getElementById("btn-cloud-sync") && testReadyBtn.parentElement) {
       const syncBtn = document.createElement("button");
       syncBtn.id = "btn-cloud-sync";
@@ -2291,7 +2285,7 @@ function autoGenerateAdaptivePassage(areaId, band, seenSet) {
           shuffleQuestionOptions(
             `Which two smaller words make "${bp.target}"?`,
             bp.parts,
-            `${bp.target.slice(0, 3)} + ${bp.target.slice(3)}`,
+            `${bp.target.slice(0, 2)} + ${bp.target.slice(2)}`,
             `${bp.parts.split(" + ")[0]} + ${bp.parts.split(" + ")[0]}`,
             `"${bp.target}" joins ${bp.parts}.`,
             { strategy: "Monitoring Comprehension", text: "Split the target word right down the middle and check both smaller words.", textZh: "策略提示——理解监控：把目标词从中间拆开，检查左右两个小词。" }
@@ -2637,7 +2631,6 @@ function shuffleArray(arr) {
   return copy;
 }
 
-/* --- GAME 1: READQUEST WORDLE (STARTER + AUTO-REGENERATED 5-LETTER POOL) --- */
 const WORDLE_WORDS = [
   { word: "THEME", clue: "📖 Literature: The big message or lesson an author shares in a story." },
   { word: "INFER", clue: "🔎 Reading: Combining text clues with what you know to figure something out." },
@@ -2692,7 +2685,6 @@ function getWordlePool() {
   WORDLE_EXPANSION_WORDS.forEach((item) => {
     if (!map.has(item.word)) map.set(item.word, item);
   });
-  // Also auto-mine any 5-letter words from CHILDRENS_DICTIONARY
   if (typeof CHILDRENS_DICTIONARY === "object") {
     Object.entries(CHILDRENS_DICTIONARY).forEach(([k, v]) => {
       const upper = k.toUpperCase();
@@ -2713,7 +2705,6 @@ function initWordleGame() {
   let iter = getArcadeIteration("wordle");
 
   if (unseen.length === 0) {
-    // Exhausted all words -> auto-regenerate into a brand-new Mastery Iteration
     const stu = getCurrentStudent();
     if (stu && stu.arcadeSeen) stu.arcadeSeen.wordle = [];
     iter = advanceArcadeIteration("wordle");
@@ -2791,7 +2782,6 @@ function handleWordleKey(key) {
   renderWordle();
 }
 
-/* --- GAME 2: VOCABULARY WORD SEARCH (AUTO-GENERATES FRESH BOARDS ON EXHAUSTION) --- */
 const WS_SETS = [
   { id: "ws-0", label: "Story Elements", words: ["INFER", "THEME", "PLOT", "TRAIT", "GENRE", "SIMILE"] },
   { id: "ws-1", label: "Text Features", words: ["CAPTION", "INDEX", "LEGEND", "CHART", "HEADING", "MAP"] },
@@ -2833,7 +2823,6 @@ function initWordSearchGame() {
   if (unseenStarter.length > 0) {
     chosenSet = unseenStarter[Math.floor(Math.random() * unseenStarter.length)];
   } else {
-    // All starter themes exhausted -> auto-generate a brand-new vocabulary board!
     const nextIter = advanceArcadeIteration("wordsearch");
     chosenSet = generateDynamicWordSearchSet(nextIter);
   }
@@ -2949,7 +2938,6 @@ function tapWsCell(r, c) {
   renderWordSearch();
 }
 
-/* --- GAME 3: SPELLING HIVE (8 STARTER + AUTO-GENERATED 7-LETTER HONEYCOMBS) --- */
 const HIVE_SETS = [
   { id: "h-0", center: "R", outer: ["E", "A", "D", "S", "T", "M"], valid: ["READ", "READS", "STAR", "STARE", "STREAM", "MASTER", "DARE", "RATE", "DEAR", "NEAR", "REST", "TEAM", "SMART", "DREAM", "TRADE", "TREAD", "RED", "EAR", "ARE", "ART"] },
   { id: "h-1", center: "L", outer: ["C", "U", "E", "S", "P", "O"], valid: ["CLUE", "CLUES", "CLOSE", "PULSE", "SLOPE", "POLE", "SOLE", "LOOP", "POOL", "COOL", "PLUS", "PULL", "SLIP", "SPELL", "SELL", "CELL"] },
@@ -3032,7 +3020,6 @@ function generateDynamicHiveSet(iterNum) {
       };
     }
   }
-  // Safe high-yield fallback
   return {
     id: `h-auto-${iterNum}-S`,
     center: "S",
@@ -3118,7 +3105,6 @@ function submitHiveWord() {
   renderHive();
 }
 
-/* --- GAME 4: PREFIX, ROOT & SUFFIX BUILDER (STARTER + AUTO-SYNTHESIZED POOL) --- */
 const MORPHEME_PUZZLES = [
   { id: "m-0", clue: "Build the word that means 'not familiar':", answer: "unfamiliar", choices: ["unfamiliar", "refamiliar", "familiarless"] },
   { id: "m-1", clue: "Build the word that means 'to read again':", answer: "reread", choices: ["reread", "unread", "readful"] },
@@ -3216,7 +3202,6 @@ function checkMorph(choice) {
   }
 }
 
-/* --- GAME 5: SHADES OF MEANING CONNECTIONS (5 STARTER + AUTO-REMIXED BOARDS) --- */
 const CONN_BOARDS = [
   {
     id: "c-0",
@@ -3371,7 +3356,6 @@ function submitConnGuess() {
   renderConnGame();
 }
 
-/* --- GAME 6: CLOZE CONTEXT DETECTIVE (STARTER + AUTO-MINED DICTIONARY/PASSAGE POOL) --- */
 const CLOZE_PUZZLES = [
   { id: "cl-0", sentence: "Unlike the noisy playground, the reading corner was _____ and calm.", answer: "peaceful", choices: ["peaceful", "fierce", "unfamiliar"] },
   { id: "cl-1", sentence: "We checked the map _____ in our guidebook to see what the trail symbols meant.", answer: "legend", choices: ["legend", "gale", "drizzle"] },
@@ -3394,7 +3378,6 @@ function getClozePool() {
   const pool = [...CLOZE_PUZZLES];
   const existingAnswers = new Set(pool.map((p) => p.answer.toLowerCase()));
 
-  // Auto-generate additional context-clue sentences from CHILDRENS_DICTIONARY
   if (typeof CHILDRENS_DICTIONARY === "object") {
     const allKeys = Object.keys(CHILDRENS_DICTIONARY);
     allKeys.forEach((word) => {
