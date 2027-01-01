@@ -1268,6 +1268,7 @@ function renderActiveQuestion() {
       if (state.questionAnswered) {
         if (idx === q.answer && state.selectedOptionIdx === q.answer) cls += " correct";
         else if (idx === state.selectedOptionIdx && idx !== q.answer) cls += " wrong";
+      }
       const safeOptAttr = (opt || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
       const clickableOpt = (opt || "")
         .split(/(\s+)/)
