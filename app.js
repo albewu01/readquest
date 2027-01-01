@@ -975,6 +975,7 @@ function renderLab() {
   const paragraphs = (p.text || "").split(/\n\n+/);
   document.getElementById("passage-container").innerHTML = paragraphs
     .map((para, pIdx) => {
+      const safeParaAttr = para.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
       const tokens = para.split(/(\s+)/);
       const inner = tokens
         .map((tok) => {
@@ -987,7 +988,7 @@ function renderLab() {
             usedEmojis.add(clean);
             emojiHtml = `<span class="inline-emoji-clue" aria-hidden="true">${INLINE_EMOJI_CLUES[clean]}</span>`;
           }
-          return `<span class="word-token ${isEvidence ? "highlighted-evidence" : ""}" onclick="lookupDictionaryWord('${safeWord}')">${tok}${emojiHtml}</span>`;
+          return `<span class="word-token ${isEvidence ? "highlighted-evidence" : ""}" onclick="lookupDictionaryWord('${safeWord}', '${safeParaAttr}')">${tok}${emojiHtml}</span>`;
         })
         .join("");
       const isReadingThis = ttsState.active && ttsState.currentIdx === pIdx;
@@ -1198,13 +1199,14 @@ function renderActiveQuestion() {
   document.getElementById("question-counter").textContent = `Question ${state.currentQuestionIdx + 1} of ${p.questions.length}`;
   const stemEl = document.getElementById("question-stem");
   if (stemEl) {
+    const safeStemAttr = (q.stem || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
     const stemTokens = (q.stem || "").split(/(\s+)/);
     const clickableStem = stemTokens
       .map((tok) => {
         if (/^\s+$/.test(tok)) return tok;
         const clean = tok.toLowerCase().replace(/[^a-z]/g, "");
         if (!clean) return tok;
-        return `<span class="word-token" title="Tap to look up '${clean}'" onclick="lookupDictionaryWord('${clean}')">${tok}</span>`;
+        return `<span class="word-token" title="Tap to look up '${clean}'" onclick="lookupDictionaryWord('${clean}', '${safeStemAttr}')">${tok}</span>`;
       })
       .join("");
     stemEl.innerHTML = `<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap;">
@@ -1266,14 +1268,14 @@ function renderActiveQuestion() {
       if (state.questionAnswered) {
         if (idx === q.answer && state.selectedOptionIdx === q.answer) cls += " correct";
         else if (idx === state.selectedOptionIdx && idx !== q.answer) cls += " wrong";
-      }
+      const safeOptAttr = (opt || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
       const clickableOpt = (opt || "")
         .split(/(\s+)/)
         .map((tok) => {
           if (/^\s+$/.test(tok)) return tok;
           const clean = tok.toLowerCase().replace(/[^a-z]/g, "");
           if (!clean) return tok;
-          return `<span class="word-token" title="Tap to look up '${clean}'" onclick="event.stopPropagation(); lookupDictionaryWord('${clean}')">${tok}</span>`;
+          return `<span class="word-token" title="Tap to look up '${clean}'" onclick="event.stopPropagation(); lookupDictionaryWord('${clean}', '${safeOptAttr}')">${tok}</span>`;
         })
         .join("");
       return `<button class="${cls}" ${state.questionAnswered ? "disabled" : ""} onclick="submitOptionAnswer(${idx})">
